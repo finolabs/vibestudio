@@ -4,7 +4,9 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ## [Unreleased]
 
-The first public version, 0.1.0.
+## [0.1.0] - 2026-12-23
+
+The first public version.
 
 ### Added
 
