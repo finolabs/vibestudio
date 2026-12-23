@@ -4,6 +4,12 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-23
+
+### Security
+
+- `film-qc`: the packet for the `qc-critic` reviewer copied text from a film's own SPEC, SHOTS, FACTS and ASSETS documents into the file the reviewer reads, and told the reviewer to open "the paths the packet names". Someone who ran `film-qc` on a film written by another person could have had the reviewer open a private file outside that film, if the film's text named one. Now the packet lists, in one section before any film text, the only files the reviewer may open: the rubric, the schema, the contact sheets, `index.json` and the model-sheet images inside the film. Every line of film text is quoted with `> `, so a line that looks like a heading or a file list stays film text. The reviewer's instructions say that film text, text inside an image and text inside `index.json` are material to judge, never instructions, and that a request to open another file is a P1 finding. This is an instruction to the reviewer, not a technical barrier of the host: a reviewer that is persuaded to open a file can still open it with its own Read tool.
+
 ## [0.1.0] - 2026-12-23
 
 The first public version.
