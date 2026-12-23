@@ -1,0 +1,244 @@
+{
+ "version": 1,
+ "platforms": [
+  {
+   "id": "youtube",
+   "name": "YouTube",
+   "aspects": [
+    "16:9"
+   ],
+   "max_length_s": 43200,
+   "loudness_lufs": null,
+   "true_peak_dbtp": null,
+   "safe_zone": null,
+   "max_hold_s": null,
+   "hook_s": 5,
+   "notes": {
+    "aspects": "Organic help: the standard aspect ratio on a computer is 16:9; other ratios play with padding.",
+    "max_length_s": "Organic help: 12 hours or 256 GB, whichever is less; unverified accounts default to 15 minutes.",
+    "loudness_lufs": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "true_peak_dbtp": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "safe_zone": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "max_hold_s": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "hook_s": "Ads guidance (Demand Gen in-stream): show the brand in the first 5 seconds. Not a rule for organic uploads."
+   },
+   "sources": [
+    {
+     "fields": [
+      "aspects"
+     ],
+     "url": "https://support.google.com/youtube/answer/6375112",
+     "read": "2026-12-05"
+    },
+    {
+     "fields": [
+      "max_length_s"
+     ],
+     "url": "https://support.google.com/youtube/answer/71673",
+     "read": "2026-12-05"
+    },
+    {
+     "fields": [
+      "hook_s"
+     ],
+     "url": "https://support.google.com/google-ads/answer/18061165",
+     "read": "2026-12-05"
+    }
+   ]
+  },
+  {
+   "id": "youtube-shorts",
+   "name": "YouTube Shorts",
+   "aspects": [
+    "1:1",
+    "9:16"
+   ],
+   "max_length_s": 180,
+   "loudness_lufs": null,
+   "true_peak_dbtp": null,
+   "safe_zone": null,
+   "max_hold_s": null,
+   "hook_s": null,
+   "notes": {
+    "aspects": "Organic help says 'square or vertical'; 1:1 and 9:16 are our reading of those words.",
+    "max_length_s": "Organic help: Shorts up to three minutes.",
+    "loudness_lufs": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "true_peak_dbtp": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "safe_zone": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "max_hold_s": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "hook_s": "No official page found that states this. Search on 2026-12-05 found no official figure."
+   },
+   "sources": [
+    {
+     "fields": [
+      "aspects",
+      "max_length_s"
+     ],
+     "url": "https://support.google.com/youtube/answer/15424877",
+     "read": "2026-12-05"
+    }
+   ]
+  },
+  {
+   "id": "tiktok",
+   "name": "TikTok",
+   "aspects": [
+    "9:16",
+    "16:9",
+    "1:1"
+   ],
+   "max_length_s": 600,
+   "loudness_lufs": null,
+   "true_peak_dbtp": null,
+   "safe_zone": null,
+   "max_hold_s": null,
+   "hook_s": 3,
+   "notes": {
+    "aspects": "Ads guidance (in-feed): vertical 9:16 recommended; 16:9 and 1:1 accepted. The organic help page could not be read (script-only page).",
+    "max_length_s": "Ads guidance (non-Spark in-feed): up to 10 minutes. Organic upload limit not read.",
+    "loudness_lufs": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "true_peak_dbtp": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "safe_zone": "Not read: the official page could not be opened from this environment on 2026-12-05 (network blocked). A search excerpt of https://ads.tiktok.com/help/article/tiktok-reservation-in-feed-ads-reach-frequency suggests a downloadable template only, no figures; verify on the page before filling it in.",
+    "max_hold_s": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "hook_s": "Ads guidance: hook viewers in the first three seconds."
+   },
+   "sources": [
+    {
+     "fields": [
+      "aspects",
+      "max_length_s"
+     ],
+     "url": "https://ads.tiktok.com/resources/help/article/tiktok-auction-in-feed-ads",
+     "read": "2026-12-05"
+    },
+    {
+     "fields": [
+      "hook_s"
+     ],
+     "url": "https://ads.tiktok.com/business/en-US/guides/video-advertising-guide",
+     "read": "2026-12-05"
+    }
+   ]
+  },
+  {
+   "id": "instagram-reels",
+   "name": "Instagram Reels",
+   "aspects": [
+    "9:16"
+   ],
+   "max_length_s": 900,
+   "loudness_lufs": null,
+   "true_peak_dbtp": null,
+   "safe_zone": {
+    "top": 0.14,
+    "bottom": 0.35,
+    "left": 0.06,
+    "right": 0.06
+   },
+   "max_hold_s": null,
+   "hook_s": null,
+   "notes": {
+    "aspects": "Ads guidance for Reels: ratio 9:16.",
+    "max_length_s": "Ads guidance: like organic Reels, up to 15 minutes.",
+    "loudness_lufs": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "true_peak_dbtp": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "safe_zone": "Ads guidance: leave 14% top, 35% bottom and 6% each side free.",
+    "max_hold_s": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "hook_s": "Not read: the official page could not be opened from this environment on 2026-12-05 (network blocked). A search excerpt of https://business.meta.com/news/video-ad-best-practices/ suggests 3, for ads; verify on the page before filling it in."
+   },
+   "sources": [
+    {
+     "fields": [
+      "aspects",
+      "max_length_s",
+      "safe_zone"
+     ],
+     "url": "https://www.facebook.com/business/ads-guide/update/video/instagram-reels",
+     "read": "2026-12-05"
+    }
+   ]
+  },
+  {
+   "id": "facebook-feed",
+   "name": "Facebook feed",
+   "aspects": [
+    "4:5"
+   ],
+   "max_length_s": 14460,
+   "loudness_lufs": null,
+   "true_peak_dbtp": null,
+   "safe_zone": null,
+   "max_hold_s": null,
+   "hook_s": null,
+   "notes": {
+    "aspects": "Ads guidance for feed video: ratio 4:5. Organic posts accept other ratios; treat a mismatch as advice, not an error.",
+    "max_length_s": "Ads guidance: 1 second to 241 minutes.",
+    "loudness_lufs": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "true_peak_dbtp": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "safe_zone": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "max_hold_s": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "hook_s": "Not read: the official page could not be opened from this environment on 2026-12-05 (network blocked). A search excerpt of https://business.meta.com/news/video-ad-best-practices/ suggests 3, for ads; verify on the page before filling it in."
+   },
+   "sources": [
+    {
+     "fields": [
+      "aspects",
+      "max_length_s"
+     ],
+     "url": "https://www.facebook.com/business/ads-guide/update/video",
+     "read": "2026-12-05"
+    }
+   ]
+  },
+  {
+   "id": "linkedin-feed",
+   "name": "LinkedIn feed",
+   "aspects": null,
+   "max_length_s": 900,
+   "loudness_lufs": null,
+   "true_peak_dbtp": null,
+   "safe_zone": null,
+   "max_hold_s": null,
+   "hook_s": null,
+   "notes": {
+    "aspects": "Organic help gives a range, 1:2.4 to 2.4:1, not a list of ratios; left null so no ratio is flagged. Source: https://www.linkedin.com/help/linkedin/answer/a548372",
+    "max_length_s": "Organic help: maximum 15 minutes.",
+    "loudness_lufs": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "true_peak_dbtp": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "safe_zone": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "max_hold_s": "No official page found that states this. Search on 2026-12-05 found no official figure.",
+    "hook_s": "No official page found that states this. Search on 2026-12-05 found no official figure."
+   },
+   "sources": [
+    {
+     "fields": [
+      "max_length_s"
+     ],
+     "url": "https://www.linkedin.com/help/linkedin/answer/a548372",
+     "read": "2026-12-05"
+    }
+   ]
+  },
+  {
+   "id": "web-page",
+   "name": "Web help page",
+   "aspects": null,
+   "max_length_s": null,
+   "loudness_lufs": null,
+   "true_peak_dbtp": null,
+   "safe_zone": null,
+   "max_hold_s": null,
+   "hook_s": null,
+   "sources": [],
+   "notes": {
+    "aspects": "A help page has no platform rules.",
+    "max_length_s": "A help page has no platform rules.",
+    "loudness_lufs": "A help page has no platform rules.",
+    "true_peak_dbtp": "A help page has no platform rules.",
+    "safe_zone": "A help page has no platform rules.",
+    "max_hold_s": "A help page has no platform rules.",
+    "hook_s": "A help page has no platform rules."
+   }
+  }
+ ]
+}

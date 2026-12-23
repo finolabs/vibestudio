@@ -1,0 +1,65 @@
+{
+  "grid": {
+    "9:16": {
+      "size": [1080, 1920],
+      "safe": [60, 160, 960, 1440],
+      "caption": [60, 400, 960, 600],
+      "warn": [65, 288, 888, 1248]
+    },
+    "16:9": {
+      "size": [1920, 1080],
+      "safe": [96, 130, 1824, 850],
+      "caption": [310, 870, 1610, 970]
+    }
+  },
+  "shot_sizes": ["extreme close-up", "close-up", "close", "medium", "wide"],
+  "same_camera_phrases": ["same camera", "one camera"],
+  "banned_camera_terms": ["rotate", "rotation", "first person", "first-person", "pov"],
+  "negations": ["no", "never", "without", "not"],
+  "placeholder_markers": ["tạm:"],
+  "new_marker": "**new**",
+  "asset_prefixes": ["nv", "dc", "ct", "gd"],
+  "hook_window_s": 6,
+  "asl_band_s": [2.5, 5],
+  "equal_duration_run": 3,
+  "duration_tolerance_s": 0.2,
+  "freeze_s": 3,
+  "black_yavg": 16,
+  "sheet_step_s": 0.5,
+  "axis_columns": ["Screen direction", "Azimuth"],
+  "axis_break_markers": ["axis break"],
+  "structure": {
+    "part_column": "Part",
+    "opening_words": ["opening"],
+    "bridge_words": ["bridge"],
+    "narrator_column": "Narrator"
+  },
+  "script": {
+    "file": "SCRIPT.md",
+    "id_column": "#",
+    "narration_column": "Lời đọc",
+    "syllables_per_s": 3.1,
+    "slack_s": 0.3
+  },
+  "delivery": {
+    "video_codec": "h264",
+    "video_profile": "High",
+    "pix_fmt": "yuv420p",
+    "frame_sizes": [[1080, 1920], [1920, 1080]],
+    "audio_codec": "aac",
+    "sample_rate": 48000,
+    "channels": 2,
+    "max_s": 180,
+    "target_tolerance": 0.05,
+    "loudness_lufs": -14,
+    "loudness_tolerance_lu": 1,
+    "true_peak_max_dbtp": -1,
+    "manual": ["captions are readable at phone size", "one full listen on headphones"]
+  },
+  "direction": {
+    "capabilities": ["code-2d", "screen-capture"],
+    "banned": [
+      {"type": "look", "id": "explainer-corporate-memphis", "reason": "the brand avoids generic stock-style people"}
+    ]
+  }
+}

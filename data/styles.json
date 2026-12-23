@@ -1,0 +1,2239 @@
+{
+  "version": 1,
+  "styles": [
+    {
+      "id": "kinetic-typography",
+      "kind": "look",
+      "name": "Kinetic Typography",
+      "aliases": [
+        "kinetic type",
+        "motion typography",
+        "type-driven motion"
+      ],
+      "look": "Words are the only actors: they slide, scale, stack and break apart in time with the voice or the beat, usually on a plain ground.",
+      "not_to_confuse": "Animated captions sit over footage of a speaker; here the type owns the whole frame and is composed like a layout.",
+      "good_for": [
+        "openings and taglines",
+        "a message with no natural picture",
+        "manifestos read aloud"
+      ],
+      "weak_for": [
+        "showing how a product looks",
+        "stories with characters"
+      ],
+      "shows": {
+        "ui": "poor",
+        "data": "possible",
+        "people": "poor",
+        "place": "poor",
+        "object": "poor",
+        "process": "possible",
+        "idea": "good",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [],
+      "material": [
+        "electronic",
+        "interface"
+      ],
+      "appeal": "motion",
+      "effort": "low",
+      "refs": [
+        {
+          "title": "Kinetic typography (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Kinetic_typography"
+        },
+        {
+          "title": "Saul Bass, Art of the Title",
+          "url": "https://www.artofthetitle.com/designer/saul-bass/"
+        }
+      ],
+      "confidence": "verified"
+    },
+    {
+      "id": "flat-motion-graphics",
+      "kind": "look",
+      "name": "Flat Design Motion Graphics",
+      "aliases": [
+        "flat 2D",
+        "vector motion",
+        "Kurzgesagt style"
+      ],
+      "look": "Vector shapes in flat colour with no texture, simple rounded figures and icons, moved with smooth eased motion and shape transitions.",
+      "not_to_confuse": "Corporate Memphis is one narrow branch with stretched faceless people; isometric motion adds a fixed three-quarter projection.",
+      "good_for": [
+        "science and concept explainers",
+        "processes with many steps",
+        "abstract ideas made concrete"
+      ],
+      "weak_for": [
+        "warm handmade feeling",
+        "exact product screens"
+      ],
+      "shows": {
+        "ui": "possible",
+        "data": "good",
+        "people": "good",
+        "place": "good",
+        "object": "possible",
+        "process": "good",
+        "idea": "good",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [],
+      "material": [
+        "electronic",
+        "plastic"
+      ],
+      "appeal": "motion",
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Kurzgesagt (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Kurzgesagt"
+        }
+      ],
+      "confidence": "verified"
+    },
+    {
+      "id": "isometric-motion",
+      "kind": "look",
+      "name": "Isometric Motion Graphics",
+      "aliases": [
+        "iso animation",
+        "isometric mograph",
+        "2.5D isometric"
+      ],
+      "look": "Objects and rooms drawn in a fixed isometric projection, like a small model seen from above at an angle, with parts that build up and move along the grid.",
+      "not_to_confuse": "Real 3D renders have perspective and lighting; isometric keeps parallel lines and flat or lightly shaded faces.",
+      "good_for": [
+        "systems and flows between places",
+        "a city, office or factory in miniature",
+        "infrastructure explained"
+      ],
+      "weak_for": [
+        "faces and emotion",
+        "close personal stories"
+      ],
+      "shows": {
+        "ui": "possible",
+        "data": "good",
+        "people": "possible",
+        "place": "good",
+        "object": "good",
+        "process": "good",
+        "idea": "possible",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [
+        "code-3d"
+      ],
+      "material": [
+        "plastic",
+        "electronic"
+      ],
+      "appeal": "picture",
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "School of Motion: The secret to Isometric Mograph in After Effects",
+          "url": "https://www.schoolofmotion.com/blog/secret-to-isometric-mograph-in-after-effects"
+        }
+      ],
+      "confidence": "verified"
+    },
+    {
+      "id": "explainer-corporate-memphis",
+      "kind": "look",
+      "name": "Explainer Animation (Corporate Memphis)",
+      "aliases": [
+        "explainer video",
+        "Alegria style",
+        "big tech flat people"
+      ],
+      "look": "Flat people with oversized limbs, small heads and unnatural skin colours, on bright simple grounds with floating shapes.",
+      "not_to_confuse": "General flat motion graphics need not have these body proportions; the figure style is what defines this look.",
+      "good_for": [
+        "onboarding a broad audience",
+        "friendly service explainers"
+      ],
+      "weak_for": [
+        "standing out",
+        "serious or premium subjects"
+      ],
+      "shows": {
+        "ui": "possible",
+        "data": "possible",
+        "people": "good",
+        "place": "possible",
+        "object": "possible",
+        "process": "good",
+        "idea": "good",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [],
+      "material": [
+        "electronic",
+        "plastic"
+      ],
+      "appeal": "picture",
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Corporate Memphis (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Corporate_Memphis"
+        },
+        {
+          "title": "Buck: Headspace",
+          "url": "https://buck.co/work/headspace"
+        }
+      ],
+      "confidence": "verified"
+    },
+    {
+      "id": "data-infographic",
+      "kind": "look",
+      "name": "Animated Infographic / Data Visualisation",
+      "aliases": [
+        "data viz motion",
+        "infographic animation",
+        "Isotype motion",
+        "chart animation"
+      ],
+      "look": "Charts, maps, counters and repeated pictograms that build on screen as the numbers are spoken, with labels set as part of the design.",
+      "not_to_confuse": "A dashboard screencast shows a real product; here the chart is drawn for the film and simplified to one point at a time.",
+      "good_for": [
+        "explaining numbers and change over time",
+        "comparisons",
+        "reports and results"
+      ],
+      "weak_for": [
+        "emotional stories",
+        "characters"
+      ],
+      "shows": {
+        "ui": "poor",
+        "data": "good",
+        "people": "possible",
+        "place": "possible",
+        "object": "possible",
+        "process": "good",
+        "idea": "possible",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [],
+      "material": [
+        "interface",
+        "electronic",
+        "paper"
+      ],
+      "appeal": "picture",
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Infographic (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Infographic"
+        },
+        {
+          "title": "Isotype (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Isotype_(picture_language)"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "mascot-led-ui-motion",
+      "kind": "look",
+      "name": "Mascot-led SaaS UI Motion",
+      "aliases": [
+        "character-led product promo",
+        "playful UI motion",
+        "brand mascot product film",
+        "UI motion graphics with mascot"
+      ],
+      "look": "A product interface, simplified and stylised, that a brand character walks through, points at and reacts to, in clean flat motion.",
+      "not_to_confuse": "A mascot screencast puts the character over a real recording; here the interface itself is redrawn and animated.",
+      "good_for": [
+        "product launches with personality",
+        "features explained step by step",
+        "brands that already have a character"
+      ],
+      "weak_for": [
+        "dense real screens",
+        "serious subjects"
+      ],
+      "shows": {
+        "ui": "good",
+        "data": "possible",
+        "people": "possible",
+        "place": "poor",
+        "object": "possible",
+        "process": "good",
+        "idea": "good",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [
+        "character-rig",
+        "screen-capture"
+      ],
+      "material": [
+        "interface",
+        "rubber"
+      ],
+      "appeal": "motion",
+      "effort": "high",
+      "refs": [
+        {
+          "title": "Google Antigravity (the product in the promo)",
+          "url": "https://antigravity.google/"
+        },
+        {
+          "title": "Buck: Notion AI",
+          "url": "https://buck.co/work/notion-ai"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "saas-ui-motion",
+      "kind": "look",
+      "name": "SaaS UI Motion (stylised UI animation)",
+      "aliases": [
+        "UI animation",
+        "product UI motion",
+        "interface motion graphics",
+        "faux UI"
+      ],
+      "look": "Interface panels, cards and cursors rebuilt as clean vectors that slide, assemble and highlight, simpler and tidier than the real product.",
+      "not_to_confuse": "A screencast records the real screen; this look redraws it, so it can simplify but must follow a capture.",
+      "good_for": [
+        "feature tours",
+        "product updates",
+        "showing a flow in few steps"
+      ],
+      "weak_for": [
+        "people and places",
+        "stories with emotion"
+      ],
+      "shows": {
+        "ui": "good",
+        "data": "good",
+        "people": "poor",
+        "place": "poor",
+        "object": "possible",
+        "process": "good",
+        "idea": "possible",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [
+        "screen-capture"
+      ],
+      "material": [
+        "interface",
+        "glass"
+      ],
+      "appeal": "motion",
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Buck: Zapier Motion Library",
+          "url": "https://buck.co/work/zapier-motion-library"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "device-mockup",
+      "kind": "look",
+      "name": "Device Mockup Animation",
+      "aliases": [
+        "phone mockup",
+        "device frame",
+        "app showcase",
+        "mockup video"
+      ],
+      "look": "The product's screens shown inside a drawn or rendered phone or laptop that turns, tilts and slides through a clean scene.",
+      "not_to_confuse": "A screencast fills the frame with the screen; a mockup frames it as an object in space.",
+      "good_for": [
+        "app store and launch clips",
+        "showing that something runs on a phone"
+      ],
+      "weak_for": [
+        "explaining how to use the product",
+        "long films"
+      ],
+      "shows": {
+        "ui": "good",
+        "data": "possible",
+        "people": "poor",
+        "place": "poor",
+        "object": "possible",
+        "process": "possible",
+        "idea": "poor",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [
+        "screen-capture",
+        "code-3d"
+      ],
+      "material": [
+        "interface",
+        "glass"
+      ],
+      "appeal": "picture",
+      "effort": "low",
+      "refs": [
+        {
+          "title": "Rotato (a tool for moving mockups)",
+          "url": "https://rotato.app/"
+        }
+      ],
+      "confidence": "unverified"
+    },
+    {
+      "id": "apple-product-film",
+      "kind": "look",
+      "name": "Apple-style Product Film",
+      "aliases": [
+        "hero product film",
+        "launch film",
+        "keynote product video"
+      ],
+      "look": "A hero product turning slowly in soft studio light on a seamless ground, macro details, few words in large type, and a calm confident pace.",
+      "not_to_confuse": "A dark keynote film is built from interface and glow; this look is about a physical object and its materials.",
+      "good_for": [
+        "hardware or packaging launches",
+        "premium positioning"
+      ],
+      "weak_for": [
+        "explaining a process",
+        "small budgets"
+      ],
+      "shows": {
+        "ui": "possible",
+        "data": "poor",
+        "people": "possible",
+        "place": "possible",
+        "object": "good",
+        "process": "possible",
+        "idea": "possible",
+        "real-footage": "good"
+      },
+      "needs": [
+        "code-3d"
+      ],
+      "better_with": [
+        "live-footage"
+      ],
+      "material": [
+        "glass",
+        "metal"
+      ],
+      "appeal": "picture",
+      "effort": "high",
+      "refs": [
+        {
+          "title": "Apple YouTube channel",
+          "url": "https://www.youtube.com/@Apple"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "dark-keynote-saas",
+      "kind": "look",
+      "name": "Dark-mode SaaS Launch Film",
+      "aliases": [
+        "Linear-style launch",
+        "dark keynote",
+        "dev-tool launch video",
+        "premium SaaS motion"
+      ],
+      "look": "Near-black grounds, thin bright lines, soft glows and gradients, crisp interface fragments and large precise type, revealed slowly.",
+      "not_to_confuse": "A bright SaaS motion film is playful and colourful; this one is restrained, technical and premium.",
+      "good_for": [
+        "developer tools",
+        "technical launches",
+        "a serious premium tone"
+      ],
+      "weak_for": [
+        "children",
+        "warm everyday stories"
+      ],
+      "shows": {
+        "ui": "good",
+        "data": "possible",
+        "people": "poor",
+        "place": "poor",
+        "object": "possible",
+        "process": "possible",
+        "idea": "good",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [
+        "code-3d",
+        "screen-capture"
+      ],
+      "material": [
+        "electronic",
+        "glass"
+      ],
+      "appeal": "picture",
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Linear",
+          "url": "https://linear.app/"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "3d-product-render",
+      "kind": "look",
+      "name": "3D Product Render / Exploded View",
+      "aliases": [
+        "CGI packshot",
+        "product visualisation",
+        "exploded view",
+        "teardown animation"
+      ],
+      "look": "A rendered object with real materials and light, often pulled apart into its layers and put back together.",
+      "not_to_confuse": "Isometric motion fakes depth with a fixed projection; this is a real 3D scene with a moving camera.",
+      "good_for": [
+        "how a physical thing is built",
+        "showing hidden parts"
+      ],
+      "weak_for": [
+        "software",
+        "people"
+      ],
+      "shows": {
+        "ui": "poor",
+        "data": "poor",
+        "people": "poor",
+        "place": "possible",
+        "object": "good",
+        "process": "good",
+        "idea": "possible",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-3d"
+      ],
+      "better_with": [],
+      "material": [
+        "metal",
+        "plastic",
+        "glass"
+      ],
+      "appeal": "picture",
+      "effort": "high",
+      "refs": [
+        {
+          "title": "Exploded-view drawing (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Exploded-view_drawing"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "cel-animation",
+      "kind": "look",
+      "name": "Cel / Traditional Frame-by-frame Animation",
+      "aliases": [
+        "hand-drawn animation",
+        "2D traditional",
+        "frame-by-frame",
+        "cel anime"
+      ],
+      "look": "Characters drawn frame by frame with outlines and flat painted colour over painted backgrounds, with the small line wobble of hand drawing.",
+      "not_to_confuse": "Cut-out animation moves fixed parts; here every frame is redrawn, so bodies squash, turn and act freely.",
+      "good_for": [
+        "character stories with acting",
+        "emotional turns",
+        "fantasy worlds"
+      ],
+      "weak_for": [
+        "product screens",
+        "numbers",
+        "tight schedules"
+      ],
+      "shows": {
+        "ui": "poor",
+        "data": "poor",
+        "people": "good",
+        "place": "good",
+        "object": "good",
+        "process": "possible",
+        "idea": "good",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [
+        "generated-images"
+      ],
+      "material": [
+        "cloth",
+        "nature",
+        "room"
+      ],
+      "appeal": "picture",
+      "effort": "high",
+      "refs": [
+        {
+          "title": "Traditional animation (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Traditional_animation"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "rubber-hose",
+      "kind": "look",
+      "name": "Rubber Hose Animation",
+      "aliases": [
+        "1930s cartoon",
+        "Fleischer style",
+        "Cuphead style"
+      ],
+      "look": "Early cartoon characters with bendy limbs and no joints, white gloves, pie-cut eyes, a bouncing idle loop, often in sepia or faded colour.",
+      "not_to_confuse": "Chibi characters are cute and soft; rubber hose is loose, springy and old-fashioned.",
+      "good_for": [
+        "playful stories",
+        "a retro mood",
+        "short gags"
+      ],
+      "weak_for": [
+        "modern product screens",
+        "serious subjects"
+      ],
+      "shows": {
+        "ui": "poor",
+        "data": "poor",
+        "people": "good",
+        "place": "possible",
+        "object": "good",
+        "process": "possible",
+        "idea": "good",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [
+        "character-rig"
+      ],
+      "material": [
+        "rubber",
+        "wood"
+      ],
+      "appeal": "picture",
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Rubber hose animation (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Rubber_hose_animation"
+        },
+        {
+          "title": "Animation Magazine: Creating a rubber-hose wonderland for The Cuphead Show",
+          "url": "https://animationmagazine.net/streaming/creating-a-rubber-hose-wonderland-for-the-cuphead-show"
+        }
+      ],
+      "confidence": "verified"
+    },
+    {
+      "id": "chibi-kawaii",
+      "kind": "look",
+      "name": "Chibi / Kawaii Character Style",
+      "aliases": [
+        "super-deformed",
+        "SD",
+        "cute style",
+        "kawaii"
+      ],
+      "look": "Characters with big heads, small bodies, large eyes and soft pastel colours, with simple round shapes and cute reactions.",
+      "not_to_confuse": "Rubber hose is springy and vintage; chibi is soft, modern and built for cuteness.",
+      "good_for": [
+        "young audiences",
+        "friendly characters",
+        "stickers and short loops"
+      ],
+      "weak_for": [
+        "serious cases",
+        "data"
+      ],
+      "shows": {
+        "ui": "poor",
+        "data": "poor",
+        "people": "good",
+        "place": "possible",
+        "object": "good",
+        "process": "possible",
+        "idea": "good",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [
+        "character-rig",
+        "generated-images"
+      ],
+      "material": [
+        "rubber",
+        "plastic"
+      ],
+      "appeal": "picture",
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Super deformed (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Super_deformed"
+        },
+        {
+          "title": "Kawaii (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Kawaii"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "cutout-2-5d",
+      "kind": "look",
+      "name": "2.5D Cut-out Animation",
+      "aliases": [
+        "cutout animation",
+        "puppet animation",
+        "parallax 2.5D",
+        "paper puppet"
+      ],
+      "look": "Flat drawn pieces on separate layers, moved like puppets on pins, with depth from parallax between foreground and background layers.",
+      "not_to_confuse": "Paper cut-out shows the paper itself; 2.5D cut-out can be clean digital art and is about layered movement.",
+      "good_for": [
+        "stories with simple characters",
+        "travelling through a place",
+        "low-cost character films"
+      ],
+      "weak_for": [
+        "fluid acting",
+        "interfaces"
+      ],
+      "shows": {
+        "ui": "poor",
+        "data": "possible",
+        "people": "good",
+        "place": "good",
+        "object": "good",
+        "process": "possible",
+        "idea": "good",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [
+        "character-rig"
+      ],
+      "material": [
+        "paper",
+        "wood",
+        "cloth"
+      ],
+      "appeal": "picture",
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Cutout animation (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Cutout_animation"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "claymation-look",
+      "kind": "look",
+      "name": "Claymation / Stop-motion Look",
+      "aliases": [
+        "clay animation",
+        "stop motion",
+        "plasticine",
+        "Aardman style"
+      ],
+      "look": "Soft rounded figures that look modelled in plasticine, with fingerprints, slightly uneven motion and small real-looking sets; here rendered, not filmed.",
+      "not_to_confuse": "Real stop motion films clay frame by frame; this look imitates it in 3D, so it lacks the true texture unless real clay is filmed.",
+      "good_for": [
+        "warm comic stories",
+        "family audiences",
+        "characters with physical charm"
+      ],
+      "weak_for": [
+        "interfaces",
+        "fast schedules"
+      ],
+      "shows": {
+        "ui": "poor",
+        "data": "poor",
+        "people": "good",
+        "place": "good",
+        "object": "good",
+        "process": "possible",
+        "idea": "possible",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-3d"
+      ],
+      "better_with": [
+        "physical-animation"
+      ],
+      "material": [
+        "clay",
+        "wood",
+        "cloth"
+      ],
+      "appeal": "picture",
+      "effort": "high",
+      "refs": [
+        {
+          "title": "Clay animation (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Clay_animation"
+        },
+        {
+          "title": "Aardman",
+          "url": "https://www.aardman.com/"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "whiteboard-animation",
+      "kind": "look",
+      "name": "Whiteboard Animation",
+      "aliases": [
+        "scribe video",
+        "RSA Animate style",
+        "draw-along explainer"
+      ],
+      "look": "Black marker drawings appear on a white board as if drawn live, often with the drawing hand visible, with few colours.",
+      "not_to_confuse": "Doodle sketchnotes mix colour, lettering and notes; whiteboard is the plain drawn-on-board talk.",
+      "good_for": [
+        "lectures and arguments",
+        "explaining ideas step by step"
+      ],
+      "weak_for": [
+        "premium feeling",
+        "products and real screens"
+      ],
+      "shows": {
+        "ui": "poor",
+        "data": "possible",
+        "people": "possible",
+        "place": "possible",
+        "object": "possible",
+        "process": "good",
+        "idea": "good",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [],
+      "material": [
+        "marker",
+        "paper"
+      ],
+      "appeal": "picture",
+      "effort": "low",
+      "refs": [
+        {
+          "title": "Cognitive Media: The RSA Animates",
+          "url": "https://cognitive-media.squarespace.com/the-rsa"
+        },
+        {
+          "title": "Whiteboard animation (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Whiteboard_animation"
+        }
+      ],
+      "confidence": "verified"
+    },
+    {
+      "id": "paper-cutout",
+      "kind": "look",
+      "name": "Paper Cut-out (Common Craft style)",
+      "aliases": [
+        "paper animation",
+        "papercraft",
+        "cut paper",
+        "pop-up"
+      ],
+      "look": "Printed shapes cut from paper with a white edge, moved by hand over a table, with real shadows.",
+      "not_to_confuse": "2.5D cut-out is about layered digital puppets; here the paper, its edge and its shadow are the point.",
+      "good_for": [
+        "explaining a process kindly",
+        "stories for children"
+      ],
+      "weak_for": [
+        "dense product screens"
+      ],
+      "shows": {
+        "ui": "poor",
+        "data": "possible",
+        "people": "good",
+        "place": "good",
+        "object": "good",
+        "process": "good",
+        "idea": "good",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [
+        "physical-animation"
+      ],
+      "material": [
+        "paper",
+        "wood"
+      ],
+      "appeal": "picture",
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Common Craft (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Common_Craft"
+        }
+      ],
+      "confidence": "verified"
+    },
+    {
+      "id": "collage-mixed-media",
+      "kind": "look",
+      "name": "Collage / Mixed Media Animation",
+      "aliases": [
+        "mixed media",
+        "photo collage",
+        "Terry Gilliam style",
+        "scrapbook"
+      ],
+      "look": "Cut photographs, old prints, paper scraps and drawings combined in one frame, moving in stiff, surprising ways.",
+      "not_to_confuse": "Paper cut-out uses plain coloured paper shapes; collage mixes found images and media.",
+      "good_for": [
+        "history and culture",
+        "essays and opinion",
+        "irony"
+      ],
+      "weak_for": [
+        "clear step-by-step instructions",
+        "product screens"
+      ],
+      "shows": {
+        "ui": "possible",
+        "data": "possible",
+        "people": "good",
+        "place": "good",
+        "object": "good",
+        "process": "possible",
+        "idea": "good",
+        "real-footage": "good"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [
+        "live-footage",
+        "generated-images"
+      ],
+      "material": [
+        "paper",
+        "film",
+        "tape"
+      ],
+      "appeal": "picture",
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Collage (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Collage"
+        },
+        {
+          "title": "Terry Gilliam (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Terry_Gilliam"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "risograph",
+      "kind": "look",
+      "name": "Risograph Print Look",
+      "aliases": [
+        "riso",
+        "risoprint",
+        "screen-print look",
+        "misregistration"
+      ],
+      "look": "Two or three bright inks printed in grainy layers that do not line up exactly, with halftone dots and visible paper.",
+      "not_to_confuse": "Flat motion graphics are clean and exact; risograph shows print grain and misaligned colours on purpose.",
+      "good_for": [
+        "culture and events",
+        "an independent or youthful voice",
+        "posters in motion"
+      ],
+      "weak_for": [
+        "exact interfaces",
+        "corporate tone"
+      ],
+      "shows": {
+        "ui": "poor",
+        "data": "possible",
+        "people": "possible",
+        "place": "good",
+        "object": "good",
+        "process": "possible",
+        "idea": "good",
+        "real-footage": "possible"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [],
+      "material": [
+        "paper",
+        "ink"
+      ],
+      "appeal": "picture",
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Risograph (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Risograph"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "doodle-sketchnote",
+      "kind": "look",
+      "name": "Doodle / Sketchnote Animation",
+      "aliases": [
+        "sketchnoting",
+        "visual notes",
+        "doodle video",
+        "iPad sketch"
+      ],
+      "look": "Hand lettering, arrows, boxes and small icons drawn in pen with a little colour, building up a page of visual notes.",
+      "not_to_confuse": "Whiteboard animation is black on white and lecture-like; sketchnotes are colourful notebook pages.",
+      "good_for": [
+        "summaries and lessons",
+        "workshops",
+        "friendly explainers"
+      ],
+      "weak_for": [
+        "premium products",
+        "emotional drama"
+      ],
+      "shows": {
+        "ui": "possible",
+        "data": "possible",
+        "people": "possible",
+        "place": "possible",
+        "object": "possible",
+        "process": "good",
+        "idea": "good",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [],
+      "material": [
+        "pencil",
+        "paper",
+        "marker"
+      ],
+      "appeal": "picture",
+      "effort": "low",
+      "refs": [
+        {
+          "title": "Sketchnoting (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Sketchnoting"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "vhs-look",
+      "kind": "look",
+      "name": "VHS / Analog Video Look",
+      "aliases": [
+        "VHS aesthetic",
+        "camcorder look",
+        "analog horror",
+        "tape artefacts"
+      ],
+      "look": "Picture with tape noise, colour bleeding, rolling lines, a date stamp and soft low resolution, as if played from an old video tape.",
+      "not_to_confuse": "Glitch is a short digital break; VHS is a steady analogue texture over the whole film.",
+      "good_for": [
+        "nostalgia",
+        "found-footage stories",
+        "mystery"
+      ],
+      "weak_for": [
+        "readable small text",
+        "clean product films"
+      ],
+      "shows": {
+        "ui": "possible",
+        "data": "poor",
+        "people": "good",
+        "place": "good",
+        "object": "possible",
+        "process": "possible",
+        "idea": "poor",
+        "real-footage": "good"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [
+        "live-footage"
+      ],
+      "material": [
+        "tape",
+        "electronic"
+      ],
+      "appeal": "picture",
+      "effort": "low",
+      "refs": [
+        {
+          "title": "VHS (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/VHS"
+        },
+        {
+          "title": "Analog horror (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Analog_horror"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "pixel-art-8bit",
+      "kind": "look",
+      "name": "8-bit / 16-bit Pixel Art",
+      "aliases": [
+        "pixel art",
+        "retro game look",
+        "chiptune visuals",
+        "16-bit RPG"
+      ],
+      "look": "Characters and worlds built from visible square pixels and a small palette, like early video games, with stepped motion.",
+      "not_to_confuse": "Glitch art breaks pixels by accident; pixel art places every pixel on purpose.",
+      "good_for": [
+        "games and play",
+        "progress and levels",
+        "a nostalgic young audience"
+      ],
+      "weak_for": [
+        "fine detail",
+        "serious subjects"
+      ],
+      "shows": {
+        "ui": "possible",
+        "data": "possible",
+        "people": "good",
+        "place": "good",
+        "object": "good",
+        "process": "possible",
+        "idea": "possible",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [],
+      "material": [
+        "chip"
+      ],
+      "appeal": "picture",
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Pixel art (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Pixel_art"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "y2k-aesthetic",
+      "kind": "look",
+      "name": "Y2K Aesthetic",
+      "aliases": [
+        "Y2K",
+        "Frutiger Aero",
+        "chrome bubble",
+        "early-2000s web"
+      ],
+      "look": "Chrome and glossy plastic, bubbles, translucent blues and greens, lens flares and early-2000s interface chrome.",
+      "not_to_confuse": "Dark keynote is restrained and modern; Y2K is shiny, optimistic and deliberately dated.",
+      "good_for": [
+        "fashion and youth culture",
+        "nostalgic campaigns"
+      ],
+      "weak_for": [
+        "explaining processes",
+        "serious subjects"
+      ],
+      "shows": {
+        "ui": "good",
+        "data": "poor",
+        "people": "possible",
+        "place": "poor",
+        "object": "good",
+        "process": "poor",
+        "idea": "possible",
+        "real-footage": "possible"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [
+        "code-3d"
+      ],
+      "material": [
+        "glass",
+        "electronic",
+        "plastic"
+      ],
+      "appeal": "picture",
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Y2K aesthetic (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Y2K_aesthetic"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "newsreel",
+      "kind": "look",
+      "name": "Newsreel / Vintage Film Look",
+      "aliases": [
+        "newsreel",
+        "old film",
+        "film grain",
+        "1920s–40s newsreel"
+      ],
+      "look": "Black-and-white film with grain, scratches and flicker, title cards, an announcer's voice and archive footage.",
+      "not_to_confuse": "VHS is analogue video from the 1980s and 1990s; newsreel is cinema film from the 1920s to 1950s.",
+      "good_for": [
+        "history",
+        "mock-serious humour",
+        "how something came to be"
+      ],
+      "weak_for": [
+        "modern products",
+        "young audiences who want colour"
+      ],
+      "shows": {
+        "ui": "poor",
+        "data": "possible",
+        "people": "good",
+        "place": "good",
+        "object": "possible",
+        "process": "possible",
+        "idea": "possible",
+        "real-footage": "good"
+      },
+      "needs": [
+        "code-2d",
+        "live-footage"
+      ],
+      "better_with": [],
+      "material": [
+        "film",
+        "crowd",
+        "metal"
+      ],
+      "appeal": "picture",
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Newsreel (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Newsreel"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "storybook-illustration",
+      "kind": "look",
+      "name": "Storybook Illustration",
+      "aliases": [
+        "picture-book style",
+        "illustrated story",
+        "storybook animation"
+      ],
+      "look": "Painted or pencil-and-wash pictures like a picture book, with soft textured colour, gentle camera moves across the page and characters that move a little.",
+      "not_to_confuse": "Cel animation redraws every frame for full acting; storybook keeps the painted page and moves it gently.",
+      "good_for": [
+        "stories for children",
+        "fables and memories",
+        "calm narration"
+      ],
+      "weak_for": [
+        "products and screens",
+        "fast persuasion"
+      ],
+      "shows": {
+        "ui": "poor",
+        "data": "poor",
+        "people": "good",
+        "place": "good",
+        "object": "good",
+        "process": "possible",
+        "idea": "good",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [
+        "generated-images"
+      ],
+      "material": [
+        "paper",
+        "nature",
+        "cloth"
+      ],
+      "appeal": "picture",
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Picture book (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Picture_book"
+        },
+        {
+          "title": "The Gruffalo (film) (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/The_Gruffalo_(film)"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "comic-panels",
+      "kind": "look",
+      "name": "Comic Panels",
+      "aliases": [
+        "motion comic",
+        "comic book style",
+        "graphic novel look"
+      ],
+      "look": "Inked drawings in panels with gutters, speech balloons and captions; the camera moves from panel to panel and parts of each panel animate.",
+      "not_to_confuse": "Storybook pictures fill the page one at a time; comics cut time into several panels on one page.",
+      "good_for": [
+        "stories with dialogue",
+        "a sequence of events",
+        "cases told in steps"
+      ],
+      "weak_for": [
+        "slow emotional mood",
+        "videos watched without reading"
+      ],
+      "shows": {
+        "ui": "possible",
+        "data": "possible",
+        "people": "good",
+        "place": "good",
+        "object": "good",
+        "process": "good",
+        "idea": "good",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [
+        "generated-images"
+      ],
+      "material": [
+        "paper",
+        "ink"
+      ],
+      "appeal": "picture",
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Motion comic (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Motion_comic"
+        },
+        {
+          "title": "Comics (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Comics"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "line-drawing",
+      "kind": "look",
+      "name": "Line Drawing",
+      "aliases": [
+        "line art animation",
+        "one-line drawing",
+        "continuous line"
+      ],
+      "look": "A single colour line on a plain ground that draws itself, bends and turns one shape into the next, with almost no fill.",
+      "not_to_confuse": "Whiteboard animation shows a board and a hand; line drawing is the line alone, often one continuous stroke.",
+      "good_for": [
+        "ideas that change from one thing into another",
+        "minimal elegant explainers",
+        "transitions"
+      ],
+      "weak_for": [
+        "dense information",
+        "real screens"
+      ],
+      "shows": {
+        "ui": "possible",
+        "data": "possible",
+        "people": "good",
+        "place": "possible",
+        "object": "good",
+        "process": "good",
+        "idea": "good",
+        "real-footage": "poor"
+      },
+      "needs": [
+        "code-2d"
+      ],
+      "better_with": [],
+      "material": [
+        "pencil",
+        "ink",
+        "paper"
+      ],
+      "appeal": "motion",
+      "effort": "low",
+      "refs": [
+        {
+          "title": "Line art (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Line_art"
+        },
+        {
+          "title": "La Linea (TV series) (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/La_Linea_(TV_series)"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "photo-documentary",
+      "kind": "look",
+      "name": "Photo Documentary",
+      "aliases": [
+        "Ken Burns effect",
+        "photo film",
+        "still-photo documentary"
+      ],
+      "look": "Real photographs of real people and places, with slow pans and zooms across each picture, captions with names and dates, and a sober voice.",
+      "not_to_confuse": "Collage cuts photos up and plays with them; photo documentary keeps each photograph whole and lets it speak.",
+      "good_for": [
+        "real cases and testimonies",
+        "history of a place or a company",
+        "serious stories"
+      ],
+      "weak_for": [
+        "products that do not exist yet",
+        "fantasy"
+      ],
+      "shows": {
+        "ui": "poor",
+        "data": "possible",
+        "people": "good",
+        "place": "good",
+        "object": "good",
+        "process": "possible",
+        "idea": "possible",
+        "real-footage": "good"
+      },
+      "needs": [
+        "code-2d",
+        "live-footage"
+      ],
+      "better_with": [],
+      "material": [
+        "room",
+        "street",
+        "crowd"
+      ],
+      "appeal": "picture",
+      "effort": "low",
+      "refs": [
+        {
+          "title": "Ken Burns effect (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Ken_Burns_effect"
+        },
+        {
+          "title": "Documentary photography (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Documentary_photography"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "mascot-screencast",
+      "kind": "format",
+      "name": "Mascot Screencast (living screencast)",
+      "aliases": [
+        "living screencast",
+        "character-in-UI walkthrough"
+      ],
+      "look": "A real screen recording with a brand character placed over it, pointing, clicking and reacting as the walkthrough plays.",
+      "not_to_confuse": "Mascot-led UI motion redraws the interface; here the recording is real and only the character is drawn.",
+      "good_for": [
+        "tutorials with personality",
+        "support videos"
+      ],
+      "weak_for": [
+        "films without a real product"
+      ],
+      "needs": [
+        "screen-capture",
+        "code-2d"
+      ],
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Screen Studio auto zoom guide",
+          "url": "https://screen.studio/guide/auto-zoom"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "screencast-auto-zoom",
+      "kind": "format",
+      "name": "Screencast with Auto-zoom (Screen Studio style)",
+      "aliases": [
+        "screen recording",
+        "product walkthrough",
+        "zoom-and-pan screencast",
+        "Screen Studio look"
+      ],
+      "look": "A screen recording with smooth automatic zooms and pans that follow the cursor, a soft background and rounded window.",
+      "not_to_confuse": "SaaS UI motion redraws the screens; this keeps the real recording and directs attention with the camera.",
+      "good_for": [
+        "how-to films",
+        "product demos",
+        "release notes"
+      ],
+      "weak_for": [
+        "stories",
+        "products without a stable interface"
+      ],
+      "needs": [
+        "screen-capture"
+      ],
+      "effort": "low",
+      "refs": [
+        {
+          "title": "Screen Studio",
+          "url": "https://screen.studio/"
+        }
+      ],
+      "confidence": "verified"
+    },
+    {
+      "id": "talking-head",
+      "kind": "format",
+      "name": "Talking Head",
+      "aliases": [
+        "to-camera",
+        "piece to camera",
+        "founder video",
+        "A-roll"
+      ],
+      "look": "One person speaks to the camera, framed from the chest up, with cuts between takes and sometimes captions.",
+      "not_to_confuse": "UGC lo-fi is casual phone video; a talking head can be lit and framed with care.",
+      "good_for": [
+        "trust and expertise",
+        "founders and teachers",
+        "direct opinions"
+      ],
+      "weak_for": [
+        "showing a process",
+        "studios without a camera"
+      ],
+      "needs": [
+        "live-footage"
+      ],
+      "effort": "low",
+      "refs": [],
+      "confidence": "secondary"
+    },
+    {
+      "id": "ugc-lofi",
+      "kind": "format",
+      "name": "UGC / Lo-fi Phone Video",
+      "aliases": [
+        "user-generated content",
+        "lo-fi",
+        "creator-style ad",
+        "native TikTok"
+      ],
+      "look": "Handheld phone video in vertical frame, natural light and room sound, made to look like an ordinary user's post.",
+      "not_to_confuse": "A talking head may be produced; lo-fi deliberately looks unproduced.",
+      "good_for": [
+        "social ads",
+        "testimonials",
+        "recruitment clips"
+      ],
+      "weak_for": [
+        "premium brands",
+        "complex explanations"
+      ],
+      "needs": [
+        "live-footage"
+      ],
+      "effort": "low",
+      "refs": [
+        {
+          "title": "User-generated content (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/User-generated_content"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "pov-format",
+      "kind": "format",
+      "name": "POV Format",
+      "aliases": [
+        "POV:",
+        "first-person",
+        "point-of-view skit"
+      ],
+      "look": "A short scene labelled 'POV:' that puts the viewer in a familiar situation, often acted by one person, with on-screen text.",
+      "not_to_confuse": "A point-of-view shot is a camera angle; the POV format is a social video joke structure.",
+      "good_for": [
+        "relatable situations",
+        "humour on social platforms"
+      ],
+      "weak_for": [
+        "long explanations"
+      ],
+      "needs": [
+        "live-footage"
+      ],
+      "effort": "low",
+      "refs": [
+        {
+          "title": "Point-of-view shot (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Point-of-view_shot"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "green-screen-format",
+      "kind": "format",
+      "name": "Green-screen Commentary",
+      "aliases": [
+        "green screen effect",
+        "chroma key",
+        "creator over screenshot"
+      ],
+      "look": "A person in front of a screenshot, article or page that replaces the background, commenting on it.",
+      "not_to_confuse": "Split screen shows two sources side by side; here the person stands inside the source.",
+      "good_for": [
+        "commenting on news or posts",
+        "reacting to evidence"
+      ],
+      "weak_for": [
+        "polished brand films"
+      ],
+      "needs": [
+        "live-footage"
+      ],
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Chroma key (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Chroma_key"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "split-screen-reaction",
+      "kind": "format",
+      "name": "Split-screen / Reaction (Duet, Stitch)",
+      "aliases": [
+        "split screen",
+        "duet",
+        "reaction video",
+        "side-by-side"
+      ],
+      "look": "The frame divided into two or more panels that play at once: an original and a reaction, or two parallel scenes.",
+      "not_to_confuse": "Before and after shows two states one after another or with a wipe; split screen keeps both running together.",
+      "good_for": [
+        "comparisons",
+        "parallel stories",
+        "reactions"
+      ],
+      "weak_for": [
+        "small phone screens with detail"
+      ],
+      "needs": [
+        "code-2d"
+      ],
+      "effort": "low",
+      "refs": [
+        {
+          "title": "Split screen (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Split_screen_(video_production)"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "listicle-text-on-screen",
+      "kind": "format",
+      "name": "Listicle / Text-on-screen Meme",
+      "aliases": [
+        "listicle video",
+        "top 5",
+        "text post video",
+        "meme format"
+      ],
+      "look": "A numbered list told by large text on screen, one item per beat, over a simple background or loop.",
+      "not_to_confuse": "Kinetic typography animates words as design; a listicle is a content structure of numbered points.",
+      "good_for": [
+        "tips",
+        "quick summaries",
+        "silent viewing"
+      ],
+      "weak_for": [
+        "stories with emotion"
+      ],
+      "needs": [
+        "code-2d"
+      ],
+      "effort": "low",
+      "refs": [
+        {
+          "title": "Listicle (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Listicle"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "faceless-broll",
+      "kind": "format",
+      "name": "Faceless / Stock B-roll Video",
+      "aliases": [
+        "faceless channel",
+        "B-roll montage",
+        "stock footage + voiceover"
+      ],
+      "look": "A voice over a sequence of stock or archive clips, with captions and no presenter on screen.",
+      "not_to_confuse": "A photo documentary uses chosen photographs of the real subject; faceless B-roll uses generic footage.",
+      "good_for": [
+        "high-volume channels",
+        "general topics"
+      ],
+      "weak_for": [
+        "specific products",
+        "trust in a real person"
+      ],
+      "needs": [
+        "live-footage"
+      ],
+      "effort": "low",
+      "refs": [
+        {
+          "title": "B-roll (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/B-roll"
+        },
+        {
+          "title": "Stock footage (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Stock_footage"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "word-highlight-reveal",
+      "kind": "technique",
+      "name": "Word-by-word Highlight Reveal",
+      "aliases": [
+        "grey-to-ink reveal",
+        "scroll text reveal",
+        "karaoke text",
+        "read-along highlight",
+        "text fill reveal"
+      ],
+      "look": "A whole sentence sits on screen in a pale colour and each word turns to full colour as it is spoken.",
+      "not_to_confuse": "Kinetic typography moves the words; here the words stay still and only change colour.",
+      "good_for": [
+        "long statements",
+        "bridges between scenes"
+      ],
+      "weak_for": [
+        "very fast speech"
+      ],
+      "needs": [
+        "code-2d"
+      ],
+      "effort": "low",
+      "refs": [
+        {
+          "title": "GSAP SplitText docs",
+          "url": "https://gsap.com/docs/v3/Plugins/SplitText/"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "word-slot-cycle",
+      "kind": "technique",
+      "name": "Rotating Word / Text Slot",
+      "aliases": [
+        "word carousel",
+        "slot-machine text",
+        "rotating headline",
+        "word swap"
+      ],
+      "look": "One word in a fixed sentence rolls vertically through several alternatives, like a slot machine, while the rest stays still.",
+      "not_to_confuse": "A word reveal changes the colour of the whole sentence; here only one slot changes its word.",
+      "good_for": [
+        "listing uses of one thing",
+        "taglines"
+      ],
+      "weak_for": [
+        "long words in narrow frames"
+      ],
+      "needs": [
+        "code-2d"
+      ],
+      "effort": "low",
+      "refs": [],
+      "confidence": "secondary"
+    },
+    {
+      "id": "rebus-typography",
+      "kind": "technique",
+      "name": "Rebus Typography (icon-as-word)",
+      "aliases": [
+        "inline icon type",
+        "picture-word",
+        "emoji-in-text",
+        "logo-in-sentence"
+      ],
+      "look": "A word in a line of text is replaced by an icon, logo or small picture that is read as part of the sentence.",
+      "not_to_confuse": "A word slot swaps words for words; a rebus swaps a word for a picture.",
+      "good_for": [
+        "memorable lines",
+        "naming a product inside a sentence"
+      ],
+      "weak_for": [
+        "abstract words without a clear picture"
+      ],
+      "needs": [
+        "code-2d"
+      ],
+      "effort": "low",
+      "refs": [
+        {
+          "title": "Rebus (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Rebus"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "text-flash-cuts",
+      "kind": "technique",
+      "name": "Rapid-fire Text Cuts",
+      "aliases": [
+        "flash type",
+        "fast-cut typography",
+        "type montage",
+        "word bombing"
+      ],
+      "look": "Single words or short phrases cut on screen one after another at high speed, often on the beat, in strong type.",
+      "not_to_confuse": "Kinetic typography moves words within a shot; flash cuts replace the whole frame at each word.",
+      "good_for": [
+        "energy at the start or the end",
+        "trailers"
+      ],
+      "weak_for": [
+        "readers who need time",
+        "calm films"
+      ],
+      "needs": [
+        "code-2d"
+      ],
+      "effort": "low",
+      "refs": [],
+      "confidence": "secondary"
+    },
+    {
+      "id": "liquid-morph",
+      "kind": "technique",
+      "name": "Liquid Motion / Shape Morphing",
+      "aliases": [
+        "liquid motion",
+        "morph transition",
+        "blob morph",
+        "gooey"
+      ],
+      "look": "Shapes melt and flow into one another like liquid between two states, with soft stretching and overshoot.",
+      "not_to_confuse": "A match cut jumps between two similar shapes; a morph changes one into the other continuously.",
+      "good_for": [
+        "transitions between ideas",
+        "logo reveals"
+      ],
+      "weak_for": [
+        "films that need hard cuts and pace"
+      ],
+      "needs": [
+        "code-2d"
+      ],
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "School of Motion: Morphing Letters in After Effects",
+          "url": "https://www.schoolofmotion.com/magic-morphing-letters/"
+        }
+      ],
+      "confidence": "verified"
+    },
+    {
+      "id": "mascot-character-animation",
+      "kind": "technique",
+      "name": "Brand Mascot Character Animation (rigged 2D)",
+      "aliases": [
+        "mascot animation",
+        "character rig",
+        "Duolingo-style",
+        "Rive character"
+      ],
+      "look": "A rigged 2D character with reusable poses, expressions and mouth shapes that can react and speak in many scenes.",
+      "not_to_confuse": "Cel animation redraws each frame; a rig moves the same drawn parts with bones and switches.",
+      "good_for": [
+        "a recurring guide",
+        "series"
+      ],
+      "weak_for": [
+        "one-off films with a tight schedule"
+      ],
+      "needs": [
+        "character-rig"
+      ],
+      "effort": "high",
+      "refs": [
+        {
+          "title": "Fast Company: Duo the owl's next big act is an animated series",
+          "url": "https://fastcompany.com/91621113/duo-the-owl-next-big-act-is-an-animated-series"
+        },
+        {
+          "title": "How Duolingo uses Rive for character animation (DEV)",
+          "url": "https://dev.to/uianimation/how-duolingo-uses-rive-for-their-character-animation-and-how-you-can-build-a-similar-rive-mascot-5d19"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "before-after",
+      "kind": "technique",
+      "name": "Before / After Reveal",
+      "aliases": [
+        "before and after",
+        "transformation reveal",
+        "slider wipe",
+        "glow-up"
+      ],
+      "look": "The same subject shown in two states, joined by a wipe, a slider or a cut, so that the change is the message.",
+      "not_to_confuse": "Split screen runs two things at once; before and after is about one change.",
+      "good_for": [
+        "results",
+        "improvements",
+        "makeovers"
+      ],
+      "weak_for": [
+        "changes that are invisible in a picture"
+      ],
+      "needs": [
+        "code-2d"
+      ],
+      "effort": "low",
+      "refs": [],
+      "confidence": "secondary"
+    },
+    {
+      "id": "animated-captions",
+      "kind": "technique",
+      "name": "Animated Captions (Hormozi-style)",
+      "aliases": [
+        "dynamic captions",
+        "word-pop subtitles",
+        "karaoke captions",
+        "TikTok captions"
+      ],
+      "look": "Large captions that appear word by word over the picture, with the current word coloured, scaled or popped.",
+      "not_to_confuse": "A word reveal is a designed layout; animated captions are subtitles that follow speech over footage or animation.",
+      "good_for": [
+        "silent viewing on social platforms",
+        "talking heads"
+      ],
+      "weak_for": [
+        "calm premium films"
+      ],
+      "needs": [
+        "code-2d"
+      ],
+      "effort": "low",
+      "refs": [],
+      "confidence": "secondary"
+    },
+    {
+      "id": "jump-cut",
+      "kind": "technique",
+      "name": "Jump Cut",
+      "aliases": [
+        "jump cuts",
+        "YouTube cut"
+      ],
+      "look": "Cuts within one continuous shot that remove pauses, so the subject jumps slightly between moments.",
+      "not_to_confuse": "A match cut joins two different shots on a shared shape; a jump cut stays in the same shot.",
+      "good_for": [
+        "talking heads",
+        "pace in spoken videos"
+      ],
+      "weak_for": [
+        "animated films"
+      ],
+      "needs": [
+        "live-footage"
+      ],
+      "effort": "low",
+      "refs": [
+        {
+          "title": "Jump cut (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Jump_cut"
+        }
+      ],
+      "confidence": "verified"
+    },
+    {
+      "id": "match-cut",
+      "kind": "technique",
+      "name": "Match Cut",
+      "aliases": [
+        "graphic match",
+        "shape match transition",
+        "iris match"
+      ],
+      "look": "A cut between two different scenes where a shape, movement or colour carries across, so the eye links them.",
+      "not_to_confuse": "A morph changes one shape into another on screen; a match cut joins two shots in one frame change.",
+      "good_for": [
+        "linking two ideas",
+        "elegant transitions"
+      ],
+      "weak_for": [
+        "scenes with nothing in common"
+      ],
+      "needs": [
+        "code-2d"
+      ],
+      "effort": "low",
+      "refs": [
+        {
+          "title": "Match cut (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Match_cut"
+        }
+      ],
+      "confidence": "verified"
+    },
+    {
+      "id": "whip-pan",
+      "kind": "technique",
+      "name": "Whip Pan",
+      "aliases": [
+        "swish pan",
+        "whip transition",
+        "flash pan"
+      ],
+      "look": "A very fast camera swing with motion blur that ends in another scene, hiding the cut in the blur.",
+      "not_to_confuse": "Glitch hides a cut in digital noise; a whip pan hides it in camera motion.",
+      "good_for": [
+        "energy between scenes",
+        "comedy timing"
+      ],
+      "weak_for": [
+        "calm films"
+      ],
+      "needs": [
+        "code-2d"
+      ],
+      "effort": "low",
+      "refs": [
+        {
+          "title": "Whip pan (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Whip_pan"
+        }
+      ],
+      "confidence": "secondary"
+    },
+    {
+      "id": "speed-ramp",
+      "kind": "technique",
+      "name": "Speed Ramp",
+      "aliases": [
+        "speed ramping",
+        "time ramp",
+        "ramp edit"
+      ],
+      "look": "A shot changes speed within itself, slowing to show a moment and then speeding up again.",
+      "not_to_confuse": "Beat sync cuts on the rhythm; a speed ramp changes the time inside one shot.",
+      "good_for": [
+        "highlighting one action",
+        "sport and product moments"
+      ],
+      "weak_for": [
+        "dialogue scenes"
+      ],
+      "needs": [
+        "code-2d"
+      ],
+      "effort": "low",
+      "refs": [],
+      "confidence": "secondary"
+    },
+    {
+      "id": "glitch",
+      "kind": "technique",
+      "name": "Glitch Effect",
+      "aliases": [
+        "datamosh",
+        "RGB split",
+        "digital distortion",
+        "glitch transition"
+      ],
+      "look": "Short bursts of digital error: colour channels pulled apart, blocks shifting, lines tearing.",
+      "not_to_confuse": "VHS is a steady analogue texture; glitch is brief digital breakage.",
+      "good_for": [
+        "tech or error moments",
+        "transitions"
+      ],
+      "weak_for": [
+        "calm or warm films",
+        "viewers sensitive to flashing"
+      ],
+      "needs": [
+        "code-2d"
+      ],
+      "effort": "low",
+      "refs": [
+        {
+          "title": "Glitch art (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Glitch_art"
+        }
+      ],
+      "confidence": "verified"
+    },
+    {
+      "id": "one-take",
+      "kind": "technique",
+      "name": "One-take / Continuous Camera (Oner)",
+      "aliases": [
+        "oner",
+        "long take",
+        "single-shot",
+        "infinite zoom",
+        "continuous camera move"
+      ],
+      "look": "The camera moves through the whole sequence without a visible cut, travelling or zooming from one scene into the next.",
+      "not_to_confuse": "A match cut joins shots with a cut; a one-take hides or avoids every cut.",
+      "good_for": [
+        "a journey through a system",
+        "a feeling of continuity"
+      ],
+      "weak_for": [
+        "films that need many hard cuts"
+      ],
+      "needs": [
+        "code-2d"
+      ],
+      "effort": "medium",
+      "refs": [
+        {
+          "title": "Long take (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Long_take"
+        }
+      ],
+      "confidence": "verified"
+    },
+    {
+      "id": "beat-sync-edit",
+      "kind": "technique",
+      "name": "Beat-sync Edit",
+      "aliases": [
+        "cut to the beat",
+        "rhythm edit",
+        "music-synced edit",
+        "beat match"
+      ],
+      "look": "Cuts, entrances and accents land on the beats of the music, so the picture feels driven by the track.",
+      "not_to_confuse": "Text flash cuts are about words; beat sync applies to every kind of shot.",
+      "good_for": [
+        "trailers",
+        "montages",
+        "energetic social clips"
+      ],
+      "weak_for": [
+        "narrated explanations where speech leads"
+      ],
+      "needs": [
+        "code-2d"
+      ],
+      "effort": "low",
+      "refs": [],
+      "confidence": "secondary"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "film-qc/findings.schema.json",
+  "title": "Reviewer findings for one shot",
+  "description": "What the qc-critic reviewer returns. framecritic.py report enforces the same rules with stdlib code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["shot", "round", "findings"],
+  "properties": {
+    "shot": {"type": "string", "minLength": 1, "description": "Shot id as in SHOTS.md"},
+    "round": {"type": "integer", "minimum": 1, "description": "Review round: 1 for the first look, 2 after one fix round"},
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "severity", "source", "evidence"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "severity": {"enum": ["P0", "P1", "P2"]},
+          "time": {"type": "number", "minimum": 0, "description": "Film time in seconds (from index.json)"},
+          "tile": {"type": "integer", "minimum": 1, "description": "Tile number on the contact sheet, from 1"},
+          "source": {
+            "type": "string",
+            "pattern": "^(SPEC|BANNED|FACTS|model-sheet|grid|deterministic|rulebook:[A-Za-z0-9]+)$"
+          },
+          "evidence": {"type": "string", "minLength": 1, "pattern": "\\S", "description": "What is seen, where, against which line of the source"},
+          "fix": {"type": "string", "description": "Proposed fix; required and non-empty for P0"}
+        },
+        "anyOf": [{"required": ["time"]}, {"required": ["tile"]}],
+        "if": {"properties": {"severity": {"const": "P0"}}},
+        "then": {"required": ["fix"], "properties": {"fix": {"minLength": 1, "pattern": "\\S"}}}
+      }
+    }
+  }
+}

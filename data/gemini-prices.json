@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "currency": "USD",
+  "unit": "per 1M tokens, paid tier",
+  "source": "https://aistudio.google.com/docs/pricing",
+  "read": "2026-12-03",
+  "note": "An estimate for the billing file; the bill in Google AI Studio is the record. A model missing here is billed as 'price unknown'. Check the source page when a row is older than six months.",
+  "models": {
+    "gemini-2.5-flash-preview-tts": [
+      {"from": "2000-01-01", "in": 0.50, "out": 10.00}
+    ],
+    "gemini-3.8-flash-tts": [
+      {"from": "2000-01-01", "in": 0.50, "out": 9.00},
+      {"from": "2027-01-01", "in": 1.00, "out": 18.00}
+    ],
+    "gemini-3.8-flash": [
+      {"from": "2000-01-01", "in": 0.75, "out": 3.75},
+      {"from": "2027-01-01", "in": 1.50, "out": 7.50}
+    ]
+  }
+}

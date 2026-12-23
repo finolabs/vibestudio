@@ -1,0 +1,163 @@
+import json
+import os
+import shutil
+import tempfile
+import unittest
+
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from helpers import CLEAN_FILM, PROFILE, ffmpeg, image_width, run_script  # noqa: E402
+
+SIZE = "180x320"  # 9:16, small to keep the tests fast
+
+
+def make_clip(path, parts, size=SIZE):
+    """parts: list of (lavfi source, seconds); concatenated into one clip."""
+    args, labels = [], ""
+    for i, (src, secs) in enumerate(parts):
+        sep = ":" if "=" in src else "="
+        args += ["-f", "lavfi", "-i", f"{src}{sep}s={size}:r=25:d={secs}"]
+        labels += f"[{i}:v]"
+    ffmpeg(*args, "-filter_complex", f"{labels}concat=n={len(parts)}:v=1:a=0,format=yuv420p[v]",
+           "-map", "[v]", "-c:v", "libx264", "-preset", "ultrafast", path)
+
+
+class SheetTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = self.tmp.name
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def sheet(self, shot, clip, name):
+        out = os.path.join(self.dir, name)
+        code, stdout, err = run_script("framecritic.py", "sheet", "--film", CLEAN_FILM, "--profile", PROFILE,
+                                       "--shot", shot, "--input", clip, "--out", out)
+        with open(os.path.join(out, "deterministic.json")) as f:
+            findings = json.load(f)["findings"]
+        return code, findings, out, err
+
+    def test_black_first_frame_is_p0(self):
+        clip = os.path.join(self.dir, "black.mp4")
+        make_clip(clip, [("color=c=black", 0.5), ("testsrc2", 3.5)])
+        code, findings, _, err = self.sheet("01", clip, "black")
+        self.assertEqual(code, 1, err)
+        self.assertTrue(any(f["rule"] == "J39" and f["severity"] == "P0" for f in findings))
+
+    def test_still_stretch_is_p1_freeze(self):
+        clip = os.path.join(self.dir, "freeze.mp4")
+        make_clip(clip, [("color=c=red", 4), ("testsrc2", 1)])
+        code, findings, _, err = self.sheet("02", clip, "freeze")
+        self.assertEqual(code, 0, err)
+        hits = [f for f in findings if f["rule"] == "freeze"]
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0]["severity"], "P1")
+
+    def test_short_clip_is_p1_duration(self):
+        clip = os.path.join(self.dir, "short.mp4")
+        make_clip(clip, [("testsrc2", 3)])
+        code, findings, _, err = self.sheet("01", clip, "short")
+        self.assertEqual(code, 0, err)
+        self.assertTrue(any(f["rule"] == "duration" and f["severity"] == "P1" for f in findings))
+
+    def test_clean_clip_has_no_findings_and_a_full_sheet(self):
+        clip = os.path.join(self.dir, "clean.mp4")
+        make_clip(clip, [("testsrc2", 4)])
+        code, findings, out, err = self.sheet("01", clip, "clean")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(findings, [])
+        self.assertTrue(os.path.isfile(os.path.join(out, "sheet.png")))
+        self.assertEqual(image_width(os.path.join(out, "sheet-360.png")), 360)
+        with open(os.path.join(out, "index.json")) as f:
+            index = json.load(f)
+        self.assertEqual(len(index["tiles"]), 8)  # 4 s at 0.5 s steps
+        self.assertEqual(index["tiles"][1]["film_time"], 0.5)
+
+    def test_landscape_clip_gets_the_16_9_grid(self):
+        clip = os.path.join(self.dir, "wide.mp4")
+        make_clip(clip, [("testsrc2", 4)], size="320x180")
+        code, _, out, err = self.sheet("01", clip, "wide")
+        self.assertEqual(code, 0, err)
+        self.assertTrue(os.path.isfile(os.path.join(out, "sheet.png")))
+        with open(os.path.join(out, "index.json")) as f:
+            self.assertEqual(json.load(f)["aspect"], "16:9")
+
+    def test_still_input_is_one_tile(self):
+        still = os.path.join(self.dir, "still.png")
+        ffmpeg("-f", "lavfi", "-i", f"testsrc2=s={SIZE}", "-frames:v", "1", still)
+        code, findings, out, err = self.sheet("02", still, "still")
+        self.assertEqual(code, 0, err)
+        with open(os.path.join(out, "index.json")) as f:
+            self.assertEqual(len(json.load(f)["tiles"]), 1)
+        self.assertFalse(any(f["rule"] in ("freeze", "duration") for f in findings))
+
+    def refused(self, clip, out):
+        code, _, err = run_script("framecritic.py", "sheet", "--film", CLEAN_FILM, "--profile", PROFILE,
+                                  "--shot", "01", "--input", clip, "--out", out)
+        self.assertEqual(code, 2, err)
+        self.assertEqual(len(err.splitlines()), 1, err)
+        return err
+
+    def test_a_link_at_any_output_is_refused_before_anything_is_written(self):
+        still = os.path.join(self.dir, "still.png")
+        ffmpeg("-f", "lavfi", "-i", f"testsrc2=s={SIZE}", "-frames:v", "1", still)
+        victim = os.path.join(self.dir, "victim.txt")
+        with open(victim, "w") as f:
+            f.write("keep me")
+        for name in ("sheet.png", "sheet-360.png", "index.json", "deterministic.json"):
+            with self.subTest(name):
+                out = os.path.join(self.dir, "out-" + name)
+                os.makedirs(out)
+                os.symlink(victim, os.path.join(out, name))
+                self.assertIn(name, self.refused(still, out))
+                self.assertEqual(os.listdir(out), [name])
+                with open(victim) as f:
+                    self.assertEqual(f.read(), "keep me")
+
+    def test_a_playlist_named_like_a_clip_or_a_still_is_refused(self):
+        make_clip(os.path.join(self.dir, "private.mp4"), [("testsrc2", 4)])
+        for name in ("clip.mp4", "clip.mkv", "clip.png"):
+            with self.subTest(name):
+                path, out = os.path.join(self.dir, name), os.path.join(self.dir, "out-" + name)
+                with open(path, "w") as f:
+                    f.write("ffconcat version 1.0\nfile 'private.mp4'\n")
+                self.refused(path, out)
+                self.assertFalse(os.path.exists(os.path.join(out, "sheet.png")))
+
+    def test_a_still_named_like_a_pattern_is_read_itself(self):
+        # As an image sequence, a%02d.jpg would read a01.jpg.
+        for name, colour in (("a01.jpg", "black"), ("white.jpg", "white")):
+            ffmpeg("-f", "lavfi", "-i", f"color={colour}:s={SIZE}", "-frames:v", "1", "-update", "1",
+                   os.path.join(self.dir, name))
+        still = os.path.join(self.dir, "a%02d.jpg")
+        shutil.copyfile(os.path.join(self.dir, "white.jpg"), still)
+        code, findings, _, err = self.sheet("02", still, "pattern")
+        self.assertEqual((code, findings), (0, []), err)
+
+    def test_the_usual_formats_are_read(self):
+        for name in ("a.jpg", "a.bmp", "a.mov", "a.mkv", "a.webm"):
+            with self.subTest(name):
+                path = os.path.join(self.dir, name)
+                one = ["-frames:v", "1", "-update", "1"] if name.endswith(("jpg", "bmp")) else []
+                video = ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p"] if name[2:] in ("mov", "mkv") else []
+                ffmpeg("-f", "lavfi", "-i", f"testsrc2=s={SIZE}:r=25:d=4", *one, *video, path)
+                code, _, _, err = self.sheet("01", path, "out-" + name)
+                self.assertEqual(code, 0, err)
+
+    def test_a_turned_clip_gets_the_grid_of_the_picture_as_shown(self):
+        flat = os.path.join(self.dir, "flat.mp4")
+        make_clip(flat, [("testsrc2", 4)], size="320x180")
+        for turn in ("90", "270"):
+            with self.subTest(turn):
+                clip = os.path.join(self.dir, f"turned-{turn}.mp4")
+                ffmpeg("-display_rotation", turn, "-i", flat, "-c", "copy", clip)
+                code, _, out, err = self.sheet("01", clip, "turned-" + turn)
+                self.assertEqual(code, 0, err)
+                with open(os.path.join(out, "index.json")) as f:
+                    self.assertEqual(json.load(f)["aspect"], "9:16")
+
+
+if __name__ == "__main__":
+    unittest.main()

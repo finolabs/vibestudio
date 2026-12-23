@@ -1,0 +1,37 @@
+{
+  "name": "vibestudio",
+  "version": "0.1.0",
+  "description": "Make narrated, code-rendered films with agents: creative direction in words, narration, shot-list and frame checks, build compare, delivery check, video review.",
+  "author": {
+    "name": "FINOLABS",
+    "url": "https://github.com/finolabs"
+  },
+  "homepage": "https://github.com/finolabs/vibestudio",
+  "repository": "https://github.com/finolabs/vibestudio",
+  "license": "MIT",
+  "keywords": [
+    "video",
+    "film",
+    "narration",
+    "animation",
+    "storyboard",
+    "shot-list",
+    "quality-check",
+    "agent-skills"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Vibestudio",
+    "shortDescription": "Narrated films, made and checked",
+    "developerName": "FINOLABS",
+    "longDescription": "Five skills for narrated, code-rendered films: propose a creative direction in words, read the narration into a checked take, apply camera and editing rules, check shot lists, rendered shots, rebuilt films and the finished file, and review a finished video. The film checks never write to the film folder.",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": [
+      "Lint this film's shot list with film-qc.",
+      "Critique shot 09 against the film's spec with film-qc."
+    ],
+    "websiteURL": "https://github.com/finolabs/vibestudio#readme",
+    "privacyPolicyURL": "https://github.com/finolabs/vibestudio/blob/main/PRIVACY.md"
+  }
+}

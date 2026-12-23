@@ -1,0 +1,368 @@
+import json
+import os
+import shutil
+import tempfile
+import unittest
+
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from helpers import CLEAN_FILM, PROFILE, SCRIPTS, SKILL, ffmpeg, lint_json, run_script, tree_hash  # noqa: E402
+
+sys.path.insert(0, SCRIPTS)
+import framecritic  # noqa: E402
+
+
+def copy_film_with_sheets(dest):
+    """Copy the clean fixture film and generate its model-sheet images."""
+    shutil.copytree(CLEAN_FILM, dest)
+    sheets = os.path.join(dest, "boards", "sheets")
+    os.makedirs(sheets)
+    for name in ("01-characters.png", "01-props.png", "02-buildings.png", "05-extra.png"):
+        ffmpeg("-f", "lavfi", "-i", "color=white:s=64x64", "-frames:v", "1", os.path.join(sheets, name))
+    still = os.path.join(dest, "boards", "02.png")
+    ffmpeg("-f", "lavfi", "-i", "testsrc2=s=180x320", "-frames:v", "1", still)
+    shots = os.path.join(dest, "SHOTS.md")
+    with open(shots, encoding="utf-8") as f:
+        text = f.read()
+    with open(shots, "w", encoding="utf-8") as f:
+        f.write(text.replace("command runs. |", "command runs. Then `cat a | grep b`. |"))
+    return dest
+
+
+def write_json(path, data):
+    with open(path, "w") as f:
+        json.dump(data, f)
+    return path
+
+
+class PacketTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.film = copy_film_with_sheets(os.path.join(cls.tmp.name, "film"))
+        cls.hash_before = tree_hash(cls.film)
+        cls.sheet_dir = os.path.join(cls.tmp.name, "qc", "sheet")
+        cls.packet_dir = os.path.join(cls.tmp.name, "qc", "packet")
+        cls.lint_code, _, _ = lint_json(cls.film)
+        cls.sheet_code, _, cls.sheet_err = run_script(
+            "framecritic.py", "sheet", "--film", cls.film, "--profile", PROFILE, "--shot", "02",
+            "--input", os.path.join(cls.film, "boards", "02.png"), "--out", cls.sheet_dir)
+        cls.packet_code, _, cls.packet_err = run_script(
+            "framecritic.py", "packet", "--film", cls.film, "--profile", PROFILE, "--shot", "02",
+            "--sheet-dir", cls.sheet_dir, "--out", cls.packet_dir)
+        with open(os.path.join(cls.packet_dir, "packet.md"), encoding="utf-8") as f:
+            cls.packet = f.read()
+        findings = write_json(os.path.join(cls.tmp.name, "findings.json"), {
+            "shot": "02", "round": 1, "findings": [
+                {"id": "F1", "severity": "P1", "time": 4.5, "source": "grid", "evidence": "caption low", "fix": "raise it"}]})
+        cls.report_code, _, cls.report_err = run_script(
+            "framecritic.py", "report", "--packet-dir", cls.packet_dir, "--findings", findings,
+            "--out", os.path.join(cls.tmp.name, "qc", "review"))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_commands_succeed(self):
+        self.assertEqual(self.lint_code, 0)
+        self.assertEqual(self.sheet_code, 0, self.sheet_err)
+        self.assertEqual(self.packet_code, 0, self.packet_err)
+        self.assertEqual(self.report_code, 0, self.report_err)
+
+    def test_film_folder_unchanged(self):
+        self.assertEqual(tree_hash(self.film), self.hash_before)
+
+    def test_shot_row(self):
+        self.assertIn("Medium on the hero at the stall", self.packet)
+        self.assertIn("The lamp lights as the command runs.", self.packet)
+
+    def test_spec_sections(self):
+        for marker in ("LOOK-MARKER", "MOTION-MARKER", "BANNED-MARKER"):
+            self.assertIn(marker, self.packet)
+        self.assertNotIn("OPENING-MARKER", self.packet)
+        self.assertNotIn("QA-MARKER", self.packet)
+
+    def test_facts(self):
+        self.assertIn("FACT-RUN-MARKER", self.packet)
+        self.assertNotIn("FACT-OTHER-MARKER", self.packet)
+
+    def test_model_sheets(self):
+        sheets = os.path.join(self.film, "boards", "sheets")
+        for name in ("01-characters.png", "02-buildings.png", "05-extra.png"):
+            self.assertIn(os.path.join(sheets, name), self.packet)
+        self.assertIn("unresolved", self.packet)
+        self.assertIn("09-missing", self.packet)
+
+    def test_bare_token_attaches_every_match(self):
+        sheets = os.path.join(self.film, "boards", "sheets")
+        self.assertIn(os.path.join(sheets, "01-props.png"), self.packet)
+        self.assertNotIn("unresolved: `01`", self.packet)
+
+    def test_pipe_in_shot_row_is_escaped(self):
+        self.assertIn("Then `cat a \\| grep b`. |", self.packet)
+
+    def test_pipe_in_facts_row_is_escaped(self):
+        self.assertIn("FACT-RUN-MARKER, `x \\| y` |", self.packet)
+
+    def test_each_model_sheet_listed_once(self):
+        sheets = os.path.join(self.film, "boards", "sheets")
+        self.assertEqual(self.packet.count(os.path.join(sheets, "01-props.png")), 1)
+
+    def test_index_copied_into_packet(self):
+        self.assertTrue(os.path.isfile(os.path.join(self.packet_dir, "index.json")))
+
+    def test_contact_sheets_and_contract(self):
+        self.assertIn(os.path.join(os.path.abspath(self.sheet_dir), "sheet.png"), self.packet)
+        self.assertIn("findings.schema.json", self.packet)
+        self.assertIn("rubric.md", self.packet)
+
+
+class ModelSheetPaths(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.film = os.path.join(self.tmp.name, "film")
+        self.sheets = os.path.join(self.film, "boards", "sheets")
+        os.makedirs(self.sheets)
+        self.private = os.path.join(self.tmp.name, "private.png")
+        self.inside = os.path.join(self.sheets, "01-hero.png")
+        for path in (self.private, self.inside):
+            with open(path, "wb") as f:
+                f.write(b"x")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_an_image_outside_the_film_is_unresolved(self):
+        os.symlink(self.private, os.path.join(self.sheets, "02.png"))
+        os.symlink(self.private, os.path.join(self.sheets, "03-linked.png"))
+        for token in ("../private.png", self.private, "boards/sheets/02.png", "02", "03"):
+            with self.subTest(token):
+                self.assertEqual(framecritic.resolve_sheets(self.film, f"`{token}`"), ([], [token]))
+
+    def test_the_path_checked_is_the_path_listed(self):
+        # Through the link, link/../../private.png is a file in the film; with the dots collapsed it is outside.
+        os.symlink(self.sheets, os.path.join(self.film, "link"))
+        with open(os.path.join(self.film, "private.png"), "wb") as f:
+            f.write(b"x")
+        token = "link/../../private.png"
+        self.assertEqual(framecritic.resolve_sheets(self.film, token), ([], [token]))
+
+    def test_an_image_inside_the_film_resolves(self):
+        for token in ("01", "01-hero", "boards/sheets/01-hero.png", "boards/../boards/sheets/01-hero.png"):
+            with self.subTest(token):
+                self.assertEqual(framecritic.resolve_sheets(self.film, token), ([self.inside], []))
+
+    def test_a_film_folder_reached_through_a_link_still_resolves(self):
+        link = os.path.join(self.tmp.name, "link")
+        os.symlink(self.film, link)
+        self.assertEqual(framecritic.resolve_sheets(link, "01"),
+                         ([os.path.join(link, "boards", "sheets", "01-hero.png")], []))
+
+
+class PacketFiles(unittest.TestCase):
+    """A film document is read only from inside the film folder; an output is never written through a link."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.film = os.path.join(self.tmp.name, "film")
+        shutil.copytree(CLEAN_FILM, self.film)
+        self.sheet = os.path.join(self.tmp.name, "sheet")
+        os.makedirs(self.sheet)
+        write_json(os.path.join(self.sheet, "index.json"), {
+            "shot": "02", "input": "x.png", "still": True, "aspect": "9:16", "tiles": [], "columns": 1})
+        write_json(os.path.join(self.sheet, "deterministic.json"), {"shot": "02", "findings": []})
+        self.out = os.path.join(self.tmp.name, "packet")
+
+    def packet(self, film=None):
+        return run_script("framecritic.py", "packet", "--film", film or self.film, "--profile", PROFILE,
+                          "--shot", "02", "--sheet-dir", self.sheet, "--out", self.out)
+
+    def test_a_document_linked_from_outside_is_refused(self):
+        for name in ("SPEC.md", "SHOTS.md", "ASSETS.md", "FACTS.md"):
+            with self.subTest(name):
+                path, outside = os.path.join(self.film, name), os.path.join(self.tmp.name, "outside-" + name)
+                os.rename(path, outside)
+                os.symlink(outside, path)
+                code, _, err = self.packet()
+                os.remove(path)
+                os.rename(outside, path)
+                self.assertEqual(code, 2, err)
+                self.assertEqual(len(err.splitlines()), 1, err)
+                self.assertIn(name, err)
+                self.assertFalse(os.path.exists(self.out))
+
+    def test_links_inside_the_film_and_to_the_film_still_work(self):
+        os.rename(os.path.join(self.film, "SPEC.md"), os.path.join(self.film, "spec-v2.md"))
+        os.symlink("spec-v2.md", os.path.join(self.film, "SPEC.md"))
+        link = os.path.join(self.tmp.name, "link")
+        os.symlink(self.film, link)
+        code, _, err = self.packet(link)
+        self.assertEqual(code, 0, err)
+        with open(os.path.join(self.out, "packet.md"), encoding="utf-8") as f:
+            self.assertIn("LOOK-MARKER", f.read())
+
+    def test_a_link_at_any_output_is_refused_before_anything_is_written(self):
+        victim = os.path.join(self.tmp.name, "victim.json")
+        for name in ("packet.md", "deterministic.json", "index.json"):
+            with self.subTest(name):
+                shutil.rmtree(self.out, ignore_errors=True)
+                os.makedirs(self.out)
+                write_json(victim, "keep me")
+                os.symlink(victim, os.path.join(self.out, name))
+                code, _, err = self.packet()
+                self.assertEqual(code, 2, err)
+                self.assertIn(name, err)
+                self.assertEqual(os.listdir(self.out), [name])
+                with open(victim) as f:
+                    self.assertEqual(json.load(f), "keep me")
+
+    def test_a_contact_sheet_that_is_a_link_is_refused(self):
+        private = os.path.join(self.tmp.name, "private.png")
+        with open(private, "wb") as f:
+            f.write(b"x")
+        for name in ("sheet.png", "sheet-360.png"):
+            with self.subTest(name):
+                path = os.path.join(self.sheet, name)
+                os.symlink(private, path)
+                code, _, err = self.packet()
+                os.remove(path)
+                self.assertEqual(code, 2, err)
+                self.assertEqual(len(err.splitlines()), 1, err)
+                self.assertIn(name, err)
+                self.assertFalse(os.path.exists(self.out))
+
+    def test_an_output_folder_that_is_a_link_is_refused(self):
+        earlier = os.path.join(self.tmp.name, "earlier")
+        os.makedirs(earlier)
+        write_json(os.path.join(earlier, "index.json"), "keep me")
+        os.symlink(earlier, self.out)
+        before, plain = tree_hash(earlier), self.out
+        for tail in ("", "/", "/.", "/./"):
+            with self.subTest(tail):
+                self.out = plain + tail
+                code, _, err = self.packet()
+                self.assertEqual(code, 2, err)
+                self.assertEqual(len(err.splitlines()), 1, err)
+                self.assertEqual(tree_hash(earlier), before)
+
+    def test_an_output_folder_below_a_linked_parent_works(self):
+        real = os.path.join(self.tmp.name, "real")
+        os.makedirs(real)
+        os.symlink(real, os.path.join(self.tmp.name, "project"))
+        self.out = os.path.join(self.tmp.name, "project", "qc", "packet")
+        code, _, err = self.packet()
+        self.assertEqual(code, 0, err)
+        self.assertTrue(os.path.isfile(os.path.join(real, "qc", "packet", "packet.md")))
+
+    def test_ordinary_outputs_are_overwritten(self):
+        self.assertEqual(self.packet()[0], 0)
+        code, _, err = self.packet()
+        self.assertEqual(code, 0, err)
+
+
+class ReportTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.packet_dir = os.path.join(self.tmp.name, "packet")
+        os.makedirs(self.packet_dir)
+        write_json(os.path.join(self.packet_dir, "deterministic.json"), {"shot": "07", "findings": [
+            {"rule": "freeze", "severity": "P1", "shot": "07", "time": 51.0, "message": "still 51.0–55.0 s"}]})
+        self.out = os.path.join(self.tmp.name, "review")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def report(self, data):
+        path = write_json(os.path.join(self.tmp.name, "f.json"), data)
+        return run_script("framecritic.py", "report", "--packet-dir", self.packet_dir, "--findings", path, "--out", self.out)
+
+    def test_p0_writes_review_and_exits_1(self):
+        code, _, err = self.report({"shot": "07", "round": 1, "findings": [
+            {"id": "F1", "severity": "P0", "tile": 3, "source": "BANNED", "evidence": "first-person hand", "fix": "cut the hand"},
+            {"id": "F2", "severity": "P2", "time": 50.5, "source": "rulebook:A3", "evidence": "same size"}]})
+        self.assertEqual(code, 1, err)
+        with open(os.path.join(self.out, "REVIEW-07.md"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("first-person hand", text)
+        self.assertIn("deterministic", text)
+        self.assertLess(text.index("first-person hand"), text.index("same size"))
+
+    def test_invalid_findings_exit_2_with_every_reason(self):
+        code, out, err = self.report({"shot": "07", "round": 1, "findings": [
+            {"id": "F1", "severity": "P0", "time": 1.0, "source": "SPEC", "evidence": "x"},
+            {"id": "F2", "severity": "P1", "source": "grid", "evidence": "y"},
+            {"id": "F3", "severity": "P5", "time": 2, "source": "grid", "evidence": "z"}]})
+        self.assertEqual(code, 2)
+        msg = out + err
+        self.assertIn("fix", msg)
+        self.assertIn("time", msg)
+        self.assertIn("P5", msg)
+        self.assertFalse(os.path.exists(os.path.join(self.out, "REVIEW-07.md")))
+
+    def test_findings_for_another_shot_exit_2(self):
+        code, out, err = self.report({"shot": "08", "round": 1, "findings": []})
+        self.assertEqual(code, 2, err)
+        self.assertIn("08", out + err)
+        self.assertIn("07", out + err)
+        self.assertFalse(os.path.exists(self.out))
+
+    def test_shot_id_that_is_not_a_file_name_part_exits_2_and_writes_nothing(self):
+        for shot in ("../x", "a/b"):
+            with self.subTest(shot):
+                write_json(os.path.join(self.packet_dir, "deterministic.json"), {"shot": shot, "findings": []})
+                before = tree_hash(self.packet_dir)
+                code, out, err = self.report({"shot": shot, "round": 1, "findings": []})
+                self.assertEqual((code, out), (2, ""))
+                self.assertEqual(len(err.splitlines()), 1, err)
+                self.assertIn(repr(shot), err)
+                self.assertFalse(os.path.exists(self.out))
+                self.assertEqual(tree_hash(self.packet_dir), before)
+
+    def test_a_link_at_the_review_file_is_refused(self):
+        os.makedirs(self.out)
+        victim = write_json(os.path.join(self.tmp.name, "victim.json"), "keep me")
+        os.symlink(victim, os.path.join(self.out, "REVIEW-07.md"))
+        code, _, err = self.report({"shot": "07", "round": 1, "findings": []})
+        self.assertEqual(code, 2)
+        self.assertIn("REVIEW-07.md", err)
+        with open(victim) as f:
+            self.assertEqual(json.load(f), "keep me")
+
+    def test_p1_p2_only_exit_0(self):
+        code, _, err = self.report({"shot": "07", "round": 2, "findings": [
+            {"id": "F1", "severity": "P1", "time": 52, "source": "model-sheet", "evidence": "hat missing", "fix": "add hat"}]})
+        self.assertEqual(code, 0, err)
+        self.assertTrue(os.path.isfile(os.path.join(self.out, "REVIEW-07.md")))
+
+
+class NonUtf8Locale(unittest.TestCase):
+    def test_sheet_and_packet_keep_utf8_under_a_latin1_locale(self):
+        # PYTHONUTF8=0: Python 3.15+ turns UTF-8 mode on by default. PYTHONIOENCODING keeps
+        # stdout UTF-8 so only the default encoding of open() is under test.
+        env = {"PATH": os.environ.get("PATH", ""), "LC_ALL": "en_US.ISO8859-1", "PYTHONUTF8": "0",
+               "PYTHONIOENCODING": "utf-8"}
+        with tempfile.TemporaryDirectory() as tmp:
+            still = os.path.join(tmp, "black.png")
+            ffmpeg("-f", "lavfi", "-i", "color=black:s=180x320", "-frames:v", "1", still)
+            sheet_dir, packet_dir = os.path.join(tmp, "sheet"), os.path.join(tmp, "packet")
+            code, _, err = run_script("framecritic.py", "sheet", "--film", CLEAN_FILM, "--profile", PROFILE,
+                                      "--shot", "02", "--input", still, "--out", sheet_dir, env=env)
+            self.assertEqual(code, 1, err)
+            code, _, err = run_script("framecritic.py", "packet", "--film", CLEAN_FILM, "--profile", PROFILE,
+                                      "--shot", "02", "--sheet-dir", sheet_dir, "--out", packet_dir, env=env)
+            self.assertEqual(code, 0, err)
+            with open(os.path.join(packet_dir, "packet.md"), encoding="utf-8") as f:
+                self.assertIn("≤", f.read())
+
+
+class SchemaFile(unittest.TestCase):
+    def test_schema_is_valid_json(self):
+        with open(os.path.join(SKILL, "references", "findings.schema.json")) as f:
+            schema = json.load(f)
+        self.assertEqual(schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
+
+
+if __name__ == "__main__":
+    unittest.main()

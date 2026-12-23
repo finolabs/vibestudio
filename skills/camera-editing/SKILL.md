@@ -1,0 +1,34 @@
+---
+name: camera-editing
+description: Camera and editing rules, each with an evidence tag, for short narrated explainer films (9:16 first). Use when planning a shot list or storyboard, choosing a shot size, angle or camera move, cutting an animatic, building shots, or reviewing pacing or text hold time.
+---
+
+# Camera and editing
+
+Use these rules to decide which shot comes next, how the camera moves and where the cut falls. The 40 rules live in [`references/rulebook.md`](references/rulebook.md). Each says who checks it and carries an evidence tag; half have numbers, and about half name no source.
+
+## When to read the rulebook
+
+Read the whole rulebook once before the first of these steps in a film, then return to the sections each step names:
+
+| Step | Read |
+|---|---|
+| Storyboard and shot list | A shot sizes, B axis, C moves, D layout, G continuity, I vertical frame, J hook |
+| Animatic (stills cut to the real voice) | E cutting, F pacing and text, H transitions, J hook |
+| Building shots one by one | C moves (motive, easing), D layout, G continuity, I vertical frame |
+| Reviewing pacing or text hold | F pacing and text, E25 dead air, I37 text limits |
+
+## How to apply it
+
+1. Take project values from the project's profile: its approved layout grid, caption limits, banned camera terms and shot-size words. The profile's grid is the rule for every frame; the rulebook's stricter vertical band is a P2 warning only.
+2. For each shot in the shot list, record what the rulebook checks: shot size, angle, the move and its motive, screen direction (and the isometric azimuth if the scene uses one), duration, on-screen text, and any transition.
+3. Cite rules by id (for example `A3`, `F28`) when you explain a choice or a deviation. A deliberate break of a rule is written into the shot list with its reason.
+4. Grade each problem with the rulebook's severity: P0 blocks hand-off, P1 is a measurable rule broken, P2 is advice.
+
+The step is done when every shot row carries the fields in step 2 and every P0 and P1 you can see is fixed or written down with its reason.
+
+## Who checks what
+
+- The `film-qc` scripts measure these rules: `A1` (a shot size is named), `A3`, `B5`–`B8` (a declared direction or azimuth), `F28`, `F29` and `J38` in the shot list, and `J39` (a black first frame) in the render. Run them rather than re-checking those numbers by eye.
+- The other rules marked `shotlint` or `framecritic` in the rulebook have no script yet: check them yourself on the shot list, and `film-qc`'s reviewer can cite them on the frames.
+- `human` rules (emotion and story priority, cutting on the blink, whether a break or smash cut is earned, eye-trace flow, hook quality, pacing feel) are judged by the Director and the owner. Flag the shots where you made such a call so they can review it.

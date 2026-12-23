@@ -1,0 +1,11 @@
+{
+  "voices": [
+    {"name": "voices/fixture-alpha", "displayName": "Fixture Alpha", "persona": "Adviser",
+     "useCase": "Customer support", "gender": "FEMALE", "pitch": "MEDIUM",
+     "description": "A calm adviser in her thirties.", "accent": "Vietnamese", "languageCodes": ["vi-VN"]},
+    {"name": "voices/fixture-beta", "displayName": "Fixture Beta", "persona": "Narrator",
+     "useCase": "Audiobooks", "gender": "MALE", "pitch": "LOW",
+     "description": "A low narrator in his fifties.", "accent": "British", "languageCodes": ["en-GB"]}
+  ],
+  "nextPageToken": "page-2-token"
+}

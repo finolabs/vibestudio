@@ -1,0 +1,428 @@
+#!/usr/bin/env python3
+"""Spec-compliance frame critic for one shot.
+
+  sheet   --film DIR --profile FILE --shot ID --input FILE [--input-start S] --out DIR
+          contact sheet with the grid overlaid, tile index, deterministic findings
+  packet  --film DIR --profile FILE --shot ID --sheet-dir DIR --out DIR
+          packet.md for the reviewer: shot row, SPEC, FACTS, model sheets, sheets
+  report  --packet-dir DIR --findings FILE --out DIR
+          validate the reviewer's JSON, merge deterministic findings, write REVIEW-<shot>.md
+
+Exit: 0 no P0, 1 any P0, 2 usage, unreadable or invalid input.
+Reads the film folder only; writes only under --out.
+"""
+import argparse
+import glob
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import filmdocs  # noqa: E402
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(HERE))), "scripts"))
+from detect import RefError, freezes, probe, yavg  # noqa: E402
+from reference import media_in  # noqa: E402
+
+REFS = os.path.join(os.path.dirname(HERE), "references")
+RUBRIC = os.path.join(REFS, "rubric.md")
+SCHEMA = os.path.join(REFS, "findings.schema.json")
+STILL_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
+SEVERITIES = ("P0", "P1", "P2")
+SOURCE_RX = re.compile(r"^(SPEC|BANNED|FACTS|model-sheet|grid|deterministic|rulebook:[A-Za-z0-9]+)$")
+BOX_COLOURS = {"safe": "lime", "caption": "yellow", "warn": "magenta"}
+MAX_TILE_W = 480
+COLS = 6
+
+
+InputError = RefError
+
+
+def run(cmd):
+    proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise InputError(f"{cmd[0]} failed: {proc.stderr.strip()[-400:]}")
+    return proc
+
+
+def ffmpeg(*args):
+    return run(["ffmpeg", "-hide_banner", "-nostats", "-y", *args])
+
+
+def refuse_link(path):
+    while os.path.basename(path) in ("", ".") and os.path.dirname(path) not in ("", path):
+        path = os.path.dirname(path)  # with a trailing '/' or '/.' the system looks behind the link
+    if os.path.islink(path):
+        raise InputError(f"{path} is a symbolic link; remove it and run again")
+
+
+def make_out(folder, *names):
+    """Create the output folder. A symbolic link at the folder or at any output is refused: writing would change
+    what it points to. Links above the folder are allowed."""
+    for path in (folder, *(os.path.join(folder, name) for name in names)):
+        refuse_link(path)
+    os.makedirs(folder, exist_ok=True)
+
+
+def shot_row(film, shot):
+    table = filmdocs.shot_table(filmdocs.read(filmdocs.document(film, "SHOTS.md")))
+    needed = filmdocs.SHOT_COLUMNS.values()
+    if table is None or any(filmdocs.column(table["headers"], name) is None for name in needed):
+        raise InputError("SHOTS.md has no shot table with the columns " + ", ".join(f"'{name}'" for name in needed))
+    for row in table["rows"]:
+        if row[table["headers"][0]].replace("`", "").strip() == shot:
+            secs = filmdocs.parse_seconds(row[filmdocs.column(table["headers"], "Seconds")])
+            if secs is None:
+                raise InputError(f"shot {shot}: cannot read its seconds")
+            return table["headers"], row, secs
+    raise InputError(f"shot {shot} not found in SHOTS.md")
+
+
+def pick_aspect(profile, w, h):
+    return min(profile["grid"], key=lambda k: abs(profile["grid"][k]["size"][0] / profile["grid"][k]["size"][1] - w / h))
+
+
+def grid_filter(profile, aspect, w):
+    g = profile["grid"][aspect]
+    s = w / g["size"][0]
+    t = max(2, round(4 * s))
+    boxes = []
+    for name in ("safe", "caption", "warn"):
+        if name in g:
+            x0, y0, x1, y1 = (round(v * s) for v in g[name])
+            boxes.append(f"drawbox=x={x0}:y={y0}:w={x1 - x0}:h={y1 - y0}:color={BOX_COLOURS[name]}@0.9:t={t}")
+    return ",".join(boxes)
+
+
+def cmd_sheet(args, profile):
+    _, _, (a, b) = shot_row(args.film, args.shot)
+    w, h, clip_dur = probe(args.input)
+    still = args.input.lower().endswith(STILL_EXT) or clip_dur is None
+    in_start = a if args.input_start is None else args.input_start
+    aspect = pick_aspect(profile, w, h)
+    vf = grid_filter(profile, aspect, w)
+    tile_w = min(w, MAX_TILE_W)
+    vf = f"{vf},scale={tile_w}:-2" if vf else f"scale={tile_w}:-2"
+    make_out(args.out, "sheet.png", "sheet-360.png", "index.json", "deterministic.json")
+    findings = []
+
+    def add(rule, sev, time, msg):
+        findings.append({"rule": rule, "severity": sev, "shot": args.shot, "time": time, "message": msg})
+
+    step = float(profile["sheet_step_s"])
+    tiles = []
+    with tempfile.TemporaryDirectory() as tmp:
+        if still:
+            ffmpeg(*media_in(args.input), "-frames:v", "1", "-vf", vf, os.path.join(tmp, "t001.png"))
+            tiles.append({"tile": 1, "film_time": None, "clip_time": None})
+        else:
+            n = max(1, math.ceil((b - a) / step - 1e-6))
+            for k in range(n):
+                film_t = round(a + k * step, 3)
+                clip_t = round(film_t - in_start, 3)
+                if clip_t < 0 or clip_t >= clip_dur:
+                    continue
+                path = os.path.join(tmp, f"t{len(tiles) + 1:03d}.png")
+                ffmpeg("-ss", f"{clip_t:.3f}", *media_in(args.input), "-frames:v", "1", "-vf", vf, path)
+                if os.path.isfile(path):
+                    tiles.append({"tile": len(tiles) + 1, "film_time": film_t, "clip_time": clip_t})
+        if not tiles:
+            raise InputError("the input does not cover any part of the shot")
+        cols = min(len(tiles), COLS)
+        rows = math.ceil(len(tiles) / cols)
+        tw, th, _ = probe(os.path.join(tmp, "t001.png"))
+        for k in range(len(tiles) + 1, cols * rows + 1):  # pad the last row so tile emits it
+            ffmpeg("-f", "lavfi", "-i", f"color=gray:s={tw}x{th}", "-frames:v", "1", os.path.join(tmp, f"t{k:03d}.png"))
+        sheet = os.path.join(args.out, "sheet.png")
+        ffmpeg("-framerate", "1", "-i", os.path.join(tmp, "t%03d.png"), "-vf",
+               f"tile={cols}x{rows}:padding=4:margin=4:color=white", "-frames:v", "1", sheet)
+        ffmpeg("-i", sheet, "-vf", "scale=360:-2", os.path.join(args.out, "sheet-360.png"))
+
+    first = yavg(args.input, None if still else max(0.0, a - in_start))
+    if first <= profile["black_yavg"]:
+        add("J39", "P0", None if still else a, f"first frame is black (mean luma {first:g} ≤ {profile['black_yavg']})")
+    if not still:
+        cs = max(0.0, a - in_start)
+        covered = min(clip_dur - cs, b - a)
+        for fa, fb in freezes(args.input, cs, max(covered, 0.0), profile["freeze_s"]):
+            add("freeze", "P1", round(a + fa, 3), f"picture stands still from {a + fa:.2f} to {a + fb:.2f} s (film time)")
+        tol = profile["duration_tolerance_s"]
+        if args.input_start is None or abs(in_start - a) < 1e-6:
+            if abs(clip_dur - (b - a)) > tol:
+                add("duration", "P1", a, f"clip lasts {clip_dur:.2f} s, the shot {b - a:g} s")
+        elif covered < (b - a) - tol:
+            add("duration", "P1", a, f"clip covers {covered:.2f} s of the shot's {b - a:g} s")
+
+    index = {"shot": args.shot, "input": os.path.abspath(args.input), "still": still, "aspect": aspect,
+             "shot_seconds": [a, b], "input_start": None if still else in_start, "step_s": step,
+             "columns": cols, "tiles": tiles}
+    with open(os.path.join(args.out, "index.json"), "w", encoding="utf-8") as f:
+        json.dump(index, f, indent=2)
+    with open(os.path.join(args.out, "deterministic.json"), "w", encoding="utf-8") as f:
+        json.dump({"shot": args.shot, "findings": findings}, f, indent=2, ensure_ascii=False)
+    print(f"sheet: {len(tiles)} tiles ({aspect}) -> {os.path.abspath(args.out)}")
+    for x in findings:
+        print(f"- {x['severity']} {x['rule']}: {x['message']}")
+    return 1 if any(x["severity"] == "P0" for x in findings) else 0
+
+
+def quoted_tokens(cell):
+    toks = re.findall(r"`([^`]+)`", cell)
+    toks += re.findall(r'"([^"]+)"', cell) + re.findall(r"“([^”]+)”", cell)
+    return [t.strip() for t in toks if t.strip()]
+
+
+def resolve_sheets(film, cell):
+    """(image paths, tokens with no image). An image that resolves outside the film folder is not listed, so a
+    film from elsewhere cannot make the reviewer open a private file."""
+    def usable(path):
+        return os.path.isfile(path) and filmdocs.inside(film, path)
+
+    found, unresolved = [], []
+    for raw in cell.split(","):
+        tok = raw.replace("`", "").strip()
+        if not tok:
+            continue
+        if "/" in tok or tok.lower().endswith(STILL_EXT):
+            path = os.path.abspath(os.path.join(film, tok))
+            if usable(path):
+                found.append(path)
+            else:
+                unresolved.append(tok)
+            continue
+        exact = os.path.join(film, "boards", "sheets", f"{tok}.png")
+        matches = [exact] if os.path.isfile(exact) else sorted(glob.glob(os.path.join(film, "boards", "sheets", glob.escape(tok) + "-*.png")))
+        inside = [m for m in map(os.path.abspath, matches) if usable(m)]
+        found += [m for m in inside if m not in found]
+        if not inside or len(inside) < len(matches):
+            unresolved.append(tok)
+    return found, unresolved
+
+
+def cmd_packet(args, profile):
+    headers, row, _ = shot_row(args.film, args.shot)
+    sheet_dir = os.path.abspath(args.sheet_dir)
+    for name in ("sheet.png", "sheet-360.png"):  # the reviewer opens them; a link could show it a private image
+        refuse_link(os.path.join(sheet_dir, name))
+    with open(os.path.join(sheet_dir, "index.json"), encoding="utf-8") as f:
+        index = json.load(f)
+    with open(os.path.join(sheet_dir, "deterministic.json"), encoding="utf-8") as f:
+        det = json.load(f)
+    L = [f"# Review packet: shot {args.shot}", "",
+         "You are the reviewer. Read every image path listed below, apply the rubric, and reply with one JSON "
+         "object that matches the findings schema. Reply with JSON only, no prose. Do not create or edit any file.", "",
+         f"- Rubric: `{RUBRIC}`", f"- Findings schema: `{SCHEMA}`", "", "## Shot row (SHOTS.md)", "",
+         "| Column | Value |", "|---|---|"]
+    L += [f"| {h} | {cell(row[h])} |" for h in headers]
+
+    L += ["", "## SPEC.md sections", ""]
+    spec_path = filmdocs.document(args.film, "SPEC.md")
+    if os.path.isfile(spec_path):
+        picked = [s for s in filmdocs.sections(filmdocs.read(spec_path))
+                  if s["level"] == 2 and s["title"].lower().startswith(("look", "motion", "grid", "banned"))]
+        L += [s["text"] + "\n" for s in picked] or ["(no Look, Motion, Grid or BANNED section found)"]
+    else:
+        L.append("(SPEC.md not found)")
+
+    L += ["", "## FACTS.md rows for this shot's product action", ""]
+    action_col = filmdocs.column(headers, "Real product action")
+    action = row.get(action_col, "") if action_col else ""
+    facts_path = filmdocs.document(args.film, "FACTS.md")
+    facts = filmdocs.find_table(filmdocs.read(facts_path), "#") if os.path.isfile(facts_path) else None
+    toks = [] if action.strip().lower().startswith("none") else quoted_tokens(action)
+    hits = []
+    if facts and toks:
+        for fr in facts["rows"]:
+            text = " | ".join(fr[h] for h in facts["headers"])
+            if any(t in text for t in toks):
+                hits.append("| " + " | ".join(cell(fr[h]) for h in facts["headers"]) + " |")
+    if hits:
+        L += ["| " + " | ".join(facts["headers"]) + " |", "|" + "---|" * len(facts["headers"])] + hits
+    else:
+        L.append("None (the action names no command or quoted string found in FACTS.md).")
+
+    L += ["", "## Assets and model sheets", ""]
+    assets_col = filmdocs.column(headers, "Assets")
+    atable = filmdocs.find_table(filmdocs.read(filmdocs.document(args.film, "ASSETS.md")), "Name")
+    arows = {r["Name"].replace("`", "").strip(): r for r in atable["rows"]} if atable else {}
+    sheet_col = filmdocs.column(atable["headers"], "Model sheet") if atable else None
+    seen = []
+    for tok in filmdocs.asset_tokens(row.get(assets_col, ""), profile["asset_prefixes"]):
+        if tok["base"] in seen:
+            continue
+        seen.append(tok["base"])
+        ar = arows.get(tok["base"])
+        if ar is None:
+            L += [f"### `{tok['token']}`", "", "Not in ASSETS.md.", ""]
+            continue
+        L += [f"### `{tok['token']}`", ""] + [f"- {h}: {ar[h]}" for h in atable["headers"]]
+        found, unresolved = resolve_sheets(args.film, ar.get(sheet_col, "")) if sheet_col else ([], [])
+        L += [f"- Model-sheet image: `{p}`" for p in found]
+        L += [f"- Model-sheet token unresolved: `{t}`" for t in unresolved]
+        L.append("")
+
+    L += ["## Contact sheet", "",
+          f"- Full size: `{os.path.join(sheet_dir, 'sheet.png')}`",
+          f"- 360 px: `{os.path.join(sheet_dir, 'sheet-360.png')}`",
+          f"- Tile index (tile → film time, clip time): `{os.path.join(sheet_dir, 'index.json')}`",
+          f"- Input: `{index['input']}` ({'still' if index['still'] else 'clip'}, {index['aspect']}, {len(index['tiles'])} tiles, "
+          f"{index['columns']} per row, numbered left to right, top to bottom from 1)", "",
+          "Boxes drawn on every tile: lime = safe zone, yellow = caption band, magenta = warning band (P2 only).", "",
+          "## Grid (profile, frame pixels)", ""]
+    g = profile["grid"][index["aspect"]]
+    L += [f"- {k}: {g[k]}" for k in ("size", "safe", "caption", "warn") if k in g]
+    L += ["", "## Deterministic findings (already measured; do not repeat them)", ""]
+    L += [f"- {x['severity']} {x['rule']} at {x['time']}: {x['message']}" for x in det["findings"]] or ["- none"]
+    L += ["", f"Reply with JSON only: `shot` \"{args.shot}\", `round`, `findings` as in the schema."]
+
+    make_out(args.out, "packet.md", "deterministic.json", "index.json")
+    with open(os.path.join(args.out, "packet.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(L) + "\n")
+    shutil.copyfile(os.path.join(sheet_dir, "deterministic.json"), os.path.join(args.out, "deterministic.json"))
+    shutil.copyfile(os.path.join(sheet_dir, "index.json"), os.path.join(args.out, "index.json"))
+    print(f"packet: {os.path.abspath(os.path.join(args.out, 'packet.md'))}")
+    return 0
+
+
+def is_num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def validate(data):
+    errs = []
+    if not isinstance(data, dict):
+        return ["top level must be an object"]
+    for key in data:
+        if key not in ("shot", "round", "findings"):
+            errs.append(f"unknown top-level field '{key}'")
+    if not isinstance(data.get("shot"), str) or not data.get("shot", "").strip():
+        errs.append("'shot' must be a non-empty string")
+    r = data.get("round")
+    if not (isinstance(r, int) and not isinstance(r, bool) and r >= 1):
+        errs.append("'round' must be an integer ≥ 1")
+    fs = data.get("findings")
+    if not isinstance(fs, list):
+        return errs + ["'findings' must be a list"]
+    for i, f in enumerate(fs):
+        where = f"findings[{i}]"
+        if not isinstance(f, dict):
+            errs.append(f"{where} must be an object")
+            continue
+        where = f"findings[{i}] ({f.get('id', 'no id')})"
+        for key in f:
+            if key not in ("id", "severity", "time", "tile", "source", "evidence", "fix"):
+                errs.append(f"{where}: unknown field '{key}'")
+        if not isinstance(f.get("id"), str) or not f.get("id", "").strip():
+            errs.append(f"{where}: 'id' must be a non-empty string")
+        if f.get("severity") not in SEVERITIES:
+            errs.append(f"{where}: severity {f.get('severity')!r} is not P0, P1 or P2")
+        if "time" not in f and "tile" not in f:
+            errs.append(f"{where}: needs a 'time' (seconds) or a 'tile' (integer)")
+        if "time" in f and not (is_num(f["time"]) and f["time"] >= 0):
+            errs.append(f"{where}: 'time' must be a number of seconds ≥ 0")
+        if "tile" in f and not (isinstance(f["tile"], int) and not isinstance(f["tile"], bool) and f["tile"] >= 1):
+            errs.append(f"{where}: 'tile' must be an integer ≥ 1")
+        if not isinstance(f.get("source"), str) or not SOURCE_RX.match(f["source"]):
+            errs.append(f"{where}: source {f.get('source')!r} is not SPEC, BANNED, FACTS, model-sheet, grid, "
+                        "deterministic or rulebook:<id>")
+        if not isinstance(f.get("evidence"), str) or not f.get("evidence", "").strip():
+            errs.append(f"{where}: 'evidence' must be a non-empty string")
+        if "fix" in f and not isinstance(f["fix"], str):
+            errs.append(f"{where}: 'fix' must be a string")
+        if f.get("severity") == "P0" and not (isinstance(f.get("fix"), str) and f["fix"].strip()):
+            errs.append(f"{where}: a P0 needs a non-empty 'fix'")
+    return errs
+
+
+def cell(v):
+    return "" if v is None else str(v).replace("|", "\\|").replace("\n", " ")
+
+
+def cmd_report(args):
+    try:
+        with open(args.findings, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError) as exc:
+        print(f"report: cannot read findings JSON: {exc}", file=sys.stderr)
+        return 2
+    errs = validate(data)
+    if errs:
+        print("report: findings JSON rejected:", file=sys.stderr)
+        for e in errs:
+            print(f"- {e}", file=sys.stderr)
+        return 2
+    if "/" in data["shot"] or "\\" in data["shot"] or not data["shot"].isprintable():
+        print(f"report: shot id {data['shot']!r} cannot be part of a file name", file=sys.stderr)
+        return 2
+    det_path = os.path.join(args.packet_dir, "deterministic.json")
+    det = {"findings": []}
+    if os.path.isfile(det_path):
+        with open(det_path, encoding="utf-8") as f:
+            det = json.load(f)
+    packet_shot = det.get("shot")
+    index_path = os.path.join(args.packet_dir, "index.json")
+    if packet_shot is None and os.path.isfile(index_path):
+        with open(index_path, encoding="utf-8") as f:
+            packet_shot = json.load(f).get("shot")
+    if packet_shot is not None and packet_shot != data["shot"]:
+        print(f"report: findings JSON rejected:\n- 'shot' is {data['shot']!r}, the packet is for shot {packet_shot!r}",
+              file=sys.stderr)
+        return 2
+    rows = [{"severity": f["severity"], "time": f.get("time"), "tile": f.get("tile"), "source": f["source"],
+             "evidence": f["evidence"], "fix": f.get("fix", "")} for f in data["findings"]]
+    rows += [{"severity": d["severity"], "time": d.get("time"), "tile": None, "source": "deterministic",
+              "evidence": f"{d['rule']}: {d['message']}", "fix": ""} for d in det["findings"]]
+    order = {s: i for i, s in enumerate(SEVERITIES)}
+    rows.sort(key=lambda r: (order[r["severity"]], r["time"] is None, r["time"] or 0))
+    shot = data["shot"]
+    counts = {s: sum(r["severity"] == s for r in rows) for s in SEVERITIES}
+    L = [f"# Review: shot {shot}", "", f"Round {data['round']}. " + ", ".join(f"{s}: {counts[s]}" for s in SEVERITIES) + ".",
+         "", ("P0 present: the shot does not go to the owner until it is fixed." if counts["P0"] else
+              "No P0: the shot may go to the owner with these notes."), "",
+         "| Severity | Time (s) | Tile | Source | Evidence | Fix |", "|---|---|---|---|---|---|"]
+    L += [f"| {r['severity']} | {cell(r['time'])} | {cell(r['tile'])} | {cell(r['source'])} | {cell(r['evidence'])} | {cell(r['fix'])} |"
+          for r in rows]
+    make_out(args.out, f"REVIEW-{shot}.md")
+    out = os.path.join(args.out, f"REVIEW-{shot}.md")
+    with open(out, "w", encoding="utf-8") as f:
+        f.write("\n".join(L) + "\n")
+    print(f"report: {os.path.abspath(out)} ({', '.join(f'{s} {counts[s]}' for s in SEVERITIES)})")
+    return 1 if counts["P0"] else 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Spec-compliance frame critic for one shot.")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("sheet")
+    p = sub.add_parser("packet")
+    for sp in (s, p):
+        sp.add_argument("--film", required=True)
+        sp.add_argument("--profile", required=True)
+        sp.add_argument("--shot", required=True)
+        sp.add_argument("--out", required=True)
+    s.add_argument("--input", required=True)
+    s.add_argument("--input-start", type=float)
+    p.add_argument("--sheet-dir", required=True)
+    r = sub.add_parser("report")
+    r.add_argument("--packet-dir", required=True)
+    r.add_argument("--findings", required=True)
+    r.add_argument("--out", required=True)
+    args = ap.parse_args(argv)
+    try:
+        if args.cmd == "report":
+            return cmd_report(args)
+        profile = filmdocs.load_profile(args.profile)
+        return cmd_sheet(args, profile) if args.cmd == "sheet" else cmd_packet(args, profile)
+    except (InputError, OSError, ValueError, KeyError) as exc:
+        print(f"framecritic {args.cmd}: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

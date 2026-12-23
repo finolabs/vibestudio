@@ -1,0 +1,72 @@
+---
+name: film-qc
+description: Check a film's shot list, rendered shots, builds and finished file against its approved SPEC, ASSETS, FACTS, model sheets, layout grid and delivery targets before the owner sees them. Use before building a shot ("lint the shot list"), after rendering a shot ("critique this shot"), after re-timing or rebuilding a film ("compare the two builds"), at the self-review step before hand-off, and on the finished file ("is this ready to deliver").
+---
+
+# film-qc
+
+Four scripts so that agents, not the owner, catch a film's defects first: `shotlint.py`, `framecritic.py`, `buildcompare.py` and `delivery.py`. They read the film and never write to its folder. Project values (grid, banned camera terms, shot-size words, markers, thresholds, delivery targets) come from a JSON profile passed with `--profile` to all but `buildcompare.py` and `framecritic.py report`, which need none; `references/profile.md` explains each field.
+
+Scripts are stdlib Python 3 and need `ffmpeg`/`ffprobe` on the PATH. Paths below are relative to this skill folder.
+
+## Before a shot is built: lint the shot list
+
+```
+python3 scripts/shotlint.py --film FILM_DIR --profile PROFILE [--step N] [--json]
+```
+
+It reads `SHOTS.md` and `ASSETS.md`. Pass `--step 11` once shots are being built (any number from 11 up does the same): unapproved assets and **new** items then become P0. Exit 0 means no P0, 1 means at least one P0, 2 means bad usage or an unreadable file. Fix every P0 in the shot list (or get the missing approval) before building the shot. Report P1 items to whoever owns the shot list; P2 items are notes.
+
+- `lineOverrun` (P1, rule `F29`): a script row's narration needs more seconds at the profile's speaking rate than its shots last, or the row has no shot. Needs the profile's `script` block and the film's script file.
+- `crossesAxis` (P1, rules `B5`–`B8`): a declared screen direction or azimuth changes between consecutive shots and neither shot's Notes mark a deliberate axis break.
+- `oneOpening` (P1): the shot list names more than one opening part; consecutive shots with the same part text are one part. Needs the profile's `structure` block.
+- `narratorBridge` (P1): the narrator changes between two narrated shots and no shot marked as a bridge stands at the change. Needs the profile's `structure` block.
+
+## After each shot render: critique it
+
+Write all output under one `--out` folder outside the film, for example `exports/<film>/qc/<shot>/`. Never write into the film folder.
+
+1. **Sheet.** `python3 scripts/framecritic.py sheet --film FILM_DIR --profile PROFILE --shot ID --input CLIP_OR_STILL --out OUT/sheet`
+   For a clip that holds more than this shot, add `--input-start S` (the film time at which the clip starts). This writes `sheet.png`, `sheet-360.png`, `index.json` (tile → film time) and `deterministic.json` (black first frame, frozen stretches, wrong length).
+2. **Packet.** `python3 scripts/framecritic.py packet --film FILM_DIR --profile PROFILE --shot ID --sheet-dir OUT/sheet --out OUT/packet`
+3. **Reviewer.** Run the reviewer in a fresh context, never in the context that made the shot. On Claude Code, call the `qc-critic` agent with the absolute path of `OUT/packet/packet.md` and the round number. Elsewhere, start a fresh subagent and give it the instructions in `references/qc-critic.md` plus the packet path. Save its reply, unchanged, as `OUT/findings-rN.json`.
+4. **Report.** `python3 scripts/framecritic.py report --packet-dir OUT/packet --findings OUT/findings-rN.json --out OUT`
+   Exit 2 means the reviewer's JSON broke the schema; the reasons are printed. Send them back to the reviewer once and ask for a corrected reply. Exit 1 means there is a P0.
+
+## After a rebuild: compare the two builds
+
+The film's build writes its shot and cue times to one cue file (`references/cues.md`), and the sound mix reads its times from there. When a film is built again (a narration line replaced, a shot fixed), check the new cue file and compare the builds before anyone watches the whole film again:
+
+```
+python3 scripts/buildcompare.py check CUES.json
+python3 scripts/buildcompare.py compare --old OLD.mp4 --old-cues A.json --new NEW.mp4 --new-cues B.json [--json]
+```
+
+For every shot in both builds, `compare` prints its shift and one verdict: `same` (its length and its cues relative to its start moved by one frame or less, and the frame at its middle matches), `retimed` (its length or named cues moved inside it by more than one frame), or `picture changed` (same timing, different frame). The old middle frame is matched against the new frame at the same place in the shot; when the shift is not a whole number of frames, against the two new frames on either side, which may differ from it as much as they differ from each other. Only frames wholly inside the new shot are used, so a two-frame shot with a fractional shift may be called `picture changed` though it did not change. Frames are compared both pixel by pixel and as block averages, so a small sharp change and a brightness change spread over the whole frame are both seen. Only brightness is compared: a colour change that keeps the brightness is not seen. Shots in only one build are `added` or `removed`. Exit 0 means every shot is `same`, 1 means at least one is not, 2 means bad usage or an unreadable or invalid file.
+
+It proves one frame per shot, at the shot's middle, and the timing the cue files declare. It does not see the motion between frames, the sound, a change of colour alone, or a cue file that does not match its own film. A person still watches every shot that is not `same`, listens to the mix where cues moved, and checks the joins between shots.
+
+## The loop
+
+- A P0 blocks hand-off to the owner. Fix the shot, render it again, and repeat steps 1–4 with the next round number.
+- At most two fix rounds per shot. After the second, hand the clip over with its latest `REVIEW-<shot>.md`; the remaining findings travel with the clip and the owner decides.
+- P1 findings are fixed when cheap, otherwise listed in the hand-off. P2 findings are advice.
+- The reviewer judges; it does not edit. Whoever made the shot applies fixes.
+
+## Before delivery: check the finished file
+
+The last step, on the file the owner will receive:
+
+```
+python3 scripts/delivery.py FILM --profile PROFILE [--target SECONDS]
+```
+
+It prints one PASS or FAIL line per check, with what it found and what the profile asks: video codec, profile and pixel format; frame size; sound codec, sample rate and channels; faststart (the `moov` box before `mdat`); length (under the maximum, and within the tolerance of `--target` when given); integrated loudness; true peak. Every target comes from the profile's `delivery` block. The block's `manual` checks follow as MANUAL lines: someone has to look or listen, and they never count as passed. Exit 0 means every check passed, 1 means at least one FAIL, 2 means bad usage, a missing or wrong `delivery` field, or an unreadable file. A FAIL blocks delivery: fix the film's build and run the check again. Report the MANUAL lines to whoever does them.
+
+## References
+
+- `references/rubric.md`: the reviewer's checklist and the P0/P1/P2 grammar.
+- `references/findings.schema.json`: the reviewer's reply format (`report` enforces it).
+- `references/profile.md` and `references/profile.example.json`: the profile fields.
+- `references/cues.md`: the cue file a build writes and the sound mix and `buildcompare.py` read.
+- Rule ids such as `A1`, `A3`, `F28`, `J38`, `J39` refer to the camera and editing rulebook in the `camera-editing` skill.

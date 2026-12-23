@@ -1,0 +1,7 @@
+{
+  "voices": [
+    {"name": "voices/fixture-gamma", "displayName": "Fixture Gamma", "persona": "Tutor",
+     "useCase": "Education", "gender": "MALE", "pitch": "HIGH",
+     "description": "A bright tutor in his twenties.", "accent": "Vietnamese", "languageCodes": ["vi-VN", "en-US"]}
+  ]
+}
