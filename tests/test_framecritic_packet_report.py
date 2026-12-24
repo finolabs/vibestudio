@@ -429,6 +429,61 @@ class ReportTests(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(self.out, "REVIEW-07.md")))
 
 
+class OddNames(unittest.TestCase):
+    """A file or folder name the film controls cannot put a line of the packet out of place."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.film = copy_film_with_sheets(os.path.join(self.tmp.name, "film"))
+        self.sheets = os.path.join(self.film, "boards", "sheets")
+        self.sheet = os.path.join(self.tmp.name, "sheet")
+        os.makedirs(self.sheet)
+        self.out = os.path.join(self.tmp.name, "packet")
+
+    def packet(self, input_path="x.png"):
+        write_json(os.path.join(self.sheet, "index.json"), {
+            "shot": "02", "input": input_path, "still": True, "aspect": "9:16", "tiles": [], "columns": 1})
+        write_json(os.path.join(self.sheet, "deterministic.json"), {"shot": "02", "findings": []})
+        code, _, err = run_script("framecritic.py", "packet", "--film", self.film, "--profile", PROFILE,
+                                  "--shot", "02", "--sheet-dir", self.sheet, "--out", self.out)
+        text = ""
+        if os.path.isfile(os.path.join(self.out, "packet.md")):
+            with open(os.path.join(self.out, "packet.md"), encoding="utf-8") as f:
+                text = f.read()
+        return code, err, text
+
+    def add_sheet(self, name):
+        ffmpeg("-f", "lavfi", "-i", "color=white:s=64x64", "-frames:v", "1", os.path.join(self.sheets, name))
+        return os.path.join(self.sheets, name)
+
+    def test_a_model_sheet_name_with_a_backtick_is_not_listed(self):
+        path = self.add_sheet("01-x` `y.png")  # read as two paths, the second unchecked
+        code, err, text = self.packet()
+        self.assertEqual(code, 0, err)
+        self.assertNotIn(path, text)
+        self.assertNotIn("y.png", text)
+        self.assertIn("> - Model-sheet token unresolved: `01`", text.splitlines())
+
+    def test_a_model_sheet_name_with_a_line_break_is_not_listed(self):
+        path = self.add_sheet("01-a\nb.png")
+        code, err, text = self.packet()
+        self.assertEqual(code, 0, err)
+        self.assertNotIn(path, text)
+        self.assertNotIn("b.png", text)
+        self.assertIn("> - Model-sheet token unresolved: `01`", text.splitlines())
+
+    def test_an_input_path_with_a_line_break_is_quoted_on_every_line(self):
+        code, err, text = self.packet(input_path="render\ny.png")
+        self.assertEqual(code, 0, err)
+        lines = text.splitlines()
+        self.assertFalse(any(line.startswith("- Input:") for line in lines))
+        self.assertTrue(any(line.startswith("> - Input:") for line in lines))
+        for line in lines:
+            if "y.png" in line:
+                self.assertTrue(line.startswith(">"), repr(line))
+
+
 class NonUtf8Locale(unittest.TestCase):
     def test_sheet_and_packet_keep_utf8_under_a_latin1_locale(self):
         # PYTHONUTF8=0: Python 3.15+ turns UTF-8 mode on by default. PYTHONIOENCODING keeps

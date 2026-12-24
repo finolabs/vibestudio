@@ -182,7 +182,9 @@ def resolve_sheets(film, cell):
     """(image paths, tokens with no image). An image that resolves outside the film folder is not listed, so a
     film from elsewhere cannot make the reviewer open a private file."""
     def usable(path):
-        return os.path.isfile(path) and filmdocs.inside(film, path)
+        # The name is listed in a code span, so a backtick or a non-printable character in it would break the line.
+        name = os.path.relpath(path, film)
+        return os.path.isfile(path) and filmdocs.inside(film, path) and "`" not in name and name.isprintable()
 
     found, unresolved = [], []
     for raw in cell.split(","):
@@ -271,8 +273,6 @@ def cmd_packet(args, profile):
         L += quoted("\n".join(f"- {h}: {ar[h]}" for h in atable["headers"]))
         found, unresolved = resolve_sheets(args.film, ar.get(sheet_col, "")) if sheet_col else ([], [])
         for p in found:
-            if len(p.splitlines()) != 1:
-                raise InputError(f"model sheet {p!r} has a line break in its name; rename the file")
             if p not in files:
                 files.append(p)
         # Named by path inside the film; the full path is in "Files you may open".
@@ -283,9 +283,10 @@ def cmd_packet(args, profile):
     L += ["## Contact sheet", "",
           f"- Full size: `{os.path.join(sheet_dir, 'sheet.png')}`",
           f"- 360 px: `{os.path.join(sheet_dir, 'sheet-360.png')}`",
-          f"- Tile index (tile → film time, clip time): `{os.path.join(sheet_dir, 'index.json')}`",
-          f"- Input: `{index['input']}` ({'still' if index['still'] else 'clip'}, {index['aspect']}, {len(index['tiles'])} tiles, "
-          f"{index['columns']} per row, numbered left to right, top to bottom from 1)", "",
+          f"- Tile index (tile → film time, clip time): `{os.path.join(sheet_dir, 'index.json')}`"]
+    L += quoted(f"- Input: `{index['input']}` ({'still' if index['still'] else 'clip'}, {index['aspect']}, "
+                f"{len(index['tiles'])} tiles, {index['columns']} per row, numbered left to right, top to bottom from 1)")
+    L += ["",
           "Boxes drawn on every tile: lime = safe zone, yellow = caption band, magenta = warning band (P2 only).", "",
           "## Grid (profile, frame pixels)", ""]
     g = profile["grid"][index["aspect"]]
