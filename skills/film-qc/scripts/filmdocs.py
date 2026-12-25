@@ -25,12 +25,27 @@ def inside(film, path):
     return os.path.commonpath([root, os.path.realpath(path)]) == root
 
 
+def linked_in_film(film, path):
+    """True when path, as written, is a link or passes through one in the film folder. A link at or above the film
+    folder does not count, so a film reached through a link still works. The path is not normalised, so 'link/..'
+    is checked as the link it is."""
+    raw = path if os.path.isabs(path) else os.path.join(os.getcwd(), path)
+    prefix = ""
+    for part in raw.split("/"):
+        if part in ("", "."):
+            continue
+        prefix += "/" + part
+        if os.path.islink(prefix) and inside(film, os.path.dirname(prefix)):
+            return True
+    return False
+
+
 def document(film, name):
-    """The path of a film document. One that resolves outside the film folder is refused: what the checks read
-    goes to a model, and a film from elsewhere could link to a private file."""
+    """The path of a film document. One that resolves outside the film folder, or is a link or passes through one
+    in it, is refused: what the checks read goes to a model, and a film from elsewhere could link to a private file."""
     path = os.path.join(film, name)
-    if not inside(film, path):
-        raise ValueError(f"{name} leads outside the film folder; put the file itself in the folder")
+    if not inside(film, path) or linked_in_film(film, path):
+        raise ValueError(f"{name} is a link or leads outside the film folder; put the file itself in the folder")
     return path
 
 

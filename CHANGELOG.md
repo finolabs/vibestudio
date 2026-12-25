@@ -8,6 +8,7 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ### Security
 
+- `film-qc`: a film written by someone else could link to a private file and bring its content to the reviewer. Links are now refused where the scripts read through them: a render given to `framecritic.py sheet --input` that is a link, or lies in the film folder behind a link, exits 2 before it is read; a film document (`SPEC.md`, `SHOTS.md`, `ASSETS.md`, `FACTS.md`, `SCRIPT.md`) that is a link to another file of the film exits 2 in `packet` and `shotlint`; a model sheet in `boards/sheets/` that is a link, to a picture or to anything else, is reported as unresolved. Renders outside the film folder that are not links, and a film folder reached through a link, still work. `film-qc` is for films whose author you trust.
 - `film-qc`: the packet's file list for the `qc-critic` reviewer took any file inside the film folder that a film's `ASSETS.md` named as a model sheet. A film written by someone else could name `notes/private.md`, and the reviewer, following that film's text, could open it. Now only a picture file (PNG, JPEG, WebP or BMP, by its first bytes) in the film's `boards/sheets/` folder is listed, with every link resolved. A linked `boards/sheets` folder is refused too, so its pictures are reported in the packet as unresolved. A model sheet outside `boards/sheets/`, a text file renamed to `.png` and a link to either are reported in the packet as unresolved.
 
 ### Fixed

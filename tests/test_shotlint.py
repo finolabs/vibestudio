@@ -428,6 +428,22 @@ class LinkedDocuments(unittest.TestCase):
             os.symlink(film, link)
             self.assertEqual(lint_json(link), lint_json(film))
 
+    def test_a_document_linked_to_another_file_of_the_film_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            film = os.path.join(tmp, "film")
+            shutil.copytree(CLEAN_FILM, film)
+            for name in ("SHOTS.md", "ASSETS.md", "SCRIPT.md"):
+                with self.subTest(name):
+                    path, moved = os.path.join(film, name), os.path.join(film, "moved-" + name)
+                    os.rename(path, moved)
+                    os.symlink("moved-" + name, path)
+                    code, report, err = lint_json(film)
+                    os.remove(path)
+                    os.rename(moved, path)
+                    self.assertEqual((code, report), (2, None), err)
+                    self.assertEqual(len(err.splitlines()), 1, err)
+                    self.assertIn(name, err)
+
 
 if __name__ == "__main__":
     unittest.main()

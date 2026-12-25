@@ -9,6 +9,8 @@ Four scripts so that agents, not the owner, catch a film's defects first: `shotl
 
 Scripts are stdlib Python 3 and need `ffmpeg`/`ffprobe` on the PATH. Paths below are relative to this skill folder.
 
+Use `film-qc` only on films whose author you trust: what it reads goes to a model, and it refuses links in the film folder only where it reads through them.
+
 ## Before a shot is built: lint the shot list
 
 ```

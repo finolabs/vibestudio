@@ -116,6 +116,38 @@ class SheetTests(unittest.TestCase):
                 with open(victim) as f:
                     self.assertEqual(f.read(), "keep me")
 
+    def test_a_link_for_the_render_is_refused_wherever_it_lies(self):
+        film = os.path.join(self.dir, "film")
+        shutil.copytree(CLEAN_FILM, film)
+        private = os.path.join(self.dir, "private.mp4")
+        make_clip(private, [("testsrc2", 4)])
+        elsewhere = os.path.join(self.dir, "elsewhere")
+        os.makedirs(elsewhere)
+        shutil.copyfile(private, os.path.join(elsewhere, "clip.mp4"))
+        os.symlink(elsewhere, os.path.join(film, "linkdir"))
+        os.symlink(private, os.path.join(film, "render.mp4"))
+        os.symlink(private, os.path.join(self.dir, "outside.mp4"))
+        cases = {"a linked render in the film": os.path.join(film, "render.mp4"),
+                 "a render reached through a linked folder of the film": os.path.join(film, "linkdir", "clip.mp4"),
+                 "a linked render outside the film": os.path.join(self.dir, "outside.mp4")}
+        for n, (label, clip) in enumerate(cases.items()):
+            with self.subTest(label):
+                out = os.path.join(self.dir, f"out-{n}")
+                code, _, err = run_script("framecritic.py", "sheet", "--film", film, "--profile", PROFILE,
+                                          "--shot", "01", "--input", clip, "--out", out)
+                self.assertEqual(code, 2, err)
+                self.assertEqual(len(err.splitlines()), 1, err)
+                self.assertFalse(os.path.exists(out))
+
+    def test_a_film_folder_reached_through_a_link_still_works_for_the_sheet(self):
+        link = os.path.join(self.dir, "film-link")
+        os.symlink(CLEAN_FILM, link)
+        clip = os.path.join(self.dir, "clean.mp4")
+        make_clip(clip, [("testsrc2", 4)])
+        code, _, err = run_script("framecritic.py", "sheet", "--film", link, "--profile", PROFILE,
+                                  "--shot", "01", "--input", clip, "--out", os.path.join(self.dir, "linked-film"))
+        self.assertEqual(code, 0, err)
+
     def test_a_playlist_named_like_a_clip_or_a_still_is_refused(self):
         make_clip(os.path.join(self.dir, "private.mp4"), [("testsrc2", 4)])
         for name in ("clip.mp4", "clip.mkv", "clip.png"):

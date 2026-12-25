@@ -101,6 +101,10 @@ def grid_filter(profile, aspect, w):
 
 
 def cmd_sheet(args, profile):
+    refuse_link(args.input)
+    if filmdocs.linked_in_film(args.film, args.input):
+        raise InputError(f"{args.input} is or passes through a symbolic link in the film folder; "
+                         "put the file itself in the folder and run again")
     _, _, (a, b) = shot_row(args.film, args.shot)
     w, h, clip_dur = probe(args.input)
     still = args.input.lower().endswith(STILL_EXT) or clip_dur is None
@@ -188,11 +192,11 @@ def is_picture(path):
 
 
 def model_sheet(film, path):
-    """True when path, with every link resolved, is a picture file in the film's boards/sheets folder. That folder is
-    taken at its place in the film's resolved root, so a boards or boards/sheets that is a link elsewhere matches
-    nothing."""
+    """True when path, with every link resolved, is a picture file in the film's boards/sheets folder, and no link in
+    the film folder is on the way to it. That folder is taken at its place in the film's resolved root, so a boards or
+    boards/sheets that is a link elsewhere matches nothing."""
     sheets = os.path.join(os.path.realpath(film), "boards", "sheets")
-    if not (os.path.isfile(path) and path.lower().endswith(STILL_EXT)):
+    if not (os.path.isfile(path) and path.lower().endswith(STILL_EXT)) or filmdocs.linked_in_film(film, path):
         return False
     return (os.path.commonpath([sheets, os.path.realpath(path)]) == sheets and is_picture(path))
 
@@ -206,9 +210,9 @@ def resolve_sheets(film, cell):
         if not tok:
             continue
         if "/" in tok or tok.lower().endswith(STILL_EXT):
-            path = os.path.abspath(os.path.join(film, tok))
+            path = os.path.join(film, tok)  # as written: a link on the way is seen, not collapsed by abspath
             if model_sheet(film, path):
-                found.append(path)
+                found.append(os.path.abspath(path))
             else:
                 unresolved.append(tok)
             continue

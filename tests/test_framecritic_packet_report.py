@@ -318,6 +318,12 @@ class ModelSheetRule(unittest.TestCase):
             with self.subTest(token):
                 self.assertEqual(framecritic.resolve_sheets(self.film, f"`{token}`"), ([], [token]))
 
+    def test_a_link_in_the_sheets_folder_to_a_picture_in_the_sheets_folder_is_unresolved(self):
+        os.symlink(self.picture, os.path.join(self.sheets, "06-alias.png"))
+        for token in ("06-alias", "boards/sheets/06-alias.png"):
+            with self.subTest(token):
+                self.assertEqual(framecritic.resolve_sheets(self.film, f"`{token}`"), ([], [token]))
+
     def test_a_real_image_in_the_sheets_folder_is_listed_by_path_and_short_name(self):
         for token in ("01", "01-hero", "boards/sheets/01-hero.png", "boards/../boards/sheets/01-hero.png"):
             with self.subTest(token):
@@ -385,9 +391,21 @@ class PacketFiles(unittest.TestCase):
                 self.assertIn(name, err)
                 self.assertFalse(os.path.exists(self.out))
 
-    def test_links_inside_the_film_and_to_the_film_still_work(self):
-        os.rename(os.path.join(self.film, "SPEC.md"), os.path.join(self.film, "spec-v2.md"))
-        os.symlink("spec-v2.md", os.path.join(self.film, "SPEC.md"))
+    def test_a_document_linked_to_another_file_of_the_film_is_refused(self):
+        for name in ("SPEC.md", "SHOTS.md", "ASSETS.md", "FACTS.md"):
+            with self.subTest(name):
+                path, moved = os.path.join(self.film, name), os.path.join(self.film, "moved-" + name)
+                os.rename(path, moved)
+                os.symlink("moved-" + name, path)
+                code, _, err = self.packet()
+                os.remove(path)
+                os.rename(moved, path)
+                self.assertEqual(code, 2, err)
+                self.assertEqual(len(err.splitlines()), 1, err)
+                self.assertIn(name, err)
+                self.assertFalse(os.path.exists(self.out))
+
+    def test_a_film_folder_reached_through_a_link_still_works(self):
         link = os.path.join(self.tmp.name, "link")
         os.symlink(self.film, link)
         code, _, err = self.packet(link)

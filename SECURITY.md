@@ -18,4 +18,6 @@ The plugin treats film folders, takes, plans, clips, work folders and web answer
 - a key or a script that reaches a place the [privacy notes](PRIVACY.md) do not name;
 - a paid call made without the paid flag, or past the cap in an audition plan.
 
-Out of scope: an attacker who already runs programs as you, and faults in Gemini, `ffmpeg`, Whisper or the host agent, which belong to their own projects.
+`film-qc` sends what it reads to a model, so use it on films whose author you trust. The scripts refuse links in the film folder that they would read through, and list for the reviewer only pictures in `boards/sheets/`, but this does not make a hostile film safe to review.
+
+Out of scope: an attacker who already runs programs as you, and faults in Gemini, `ffmpeg`, Whisper or the host agent, which belong to their own projects; and what the `qc-critic` reviewer is shown or persuaded to open when `film-qc` runs on a film whose author you do not trust. A script that reads, overwrites or sends something outside the film folder stays in scope.
