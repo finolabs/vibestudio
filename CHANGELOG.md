@@ -4,6 +4,17 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-25
+
+### Changed
+
+- `voice_take.py --say` (`pron`): a key in a pronunciation file now matches whole words only. Before, `AI=ây ai` also rewrote the `ai` inside a Vietnamese word or a name holding those letters. A key that starts or ends with a symbol, such as `%`, is bounded only on its word side, so `%` still matches in `50%`. All keys run in one pass, longest key first, so one rule no longer sees another rule's output. Of two equal keys, the first in the file wins.
+- `voice_take.py --say`: an all-capital key of up to 7 letters, such as `AI`, now matches capitals only. Any other key still ignores case. A pronunciation file that relied on the old matching needs new lines: `AI=ây ai` no longer reads `Ai` or `ai`, so add a key for each spelling that must be read the same way.
+
+### Fixed
+
+- `voice_take.py --say`: a key matched inside other words and rules chained into each other, so the voice read those words wrongly.
+
 ## [0.1.2] - 2026-12-25
 
 ### Security
