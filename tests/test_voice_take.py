@@ -1,5 +1,6 @@
 """voice_take.py: the directed read, casting inputs, cost. Recorded-shape answers, no network, no real key."""
 import datetime
+import importlib.util
 import json
 import os
 import sys
@@ -13,6 +14,20 @@ import voice_check  # noqa: E402
 import voice_take  # noqa: E402
 
 DAY = datetime.date(2026, 12, 22)
+TOOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "voice_one_take.py")
+
+
+def load_tool():
+    """The repo's tools/voice_one_take.py, loaded by path. Loading makes no call and reads no key."""
+    spec = importlib.util.spec_from_file_location("voice_one_take", TOOL)
+    module = importlib.util.module_from_spec(spec)
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
+    return module
 
 
 def no_wait(_s):
@@ -443,6 +458,59 @@ class Cost(Base):
     def test_unknown_price_is_said(self):
         self.assertIsNone(voice_take.cost_usd("no-such-model", F.USAGE, DAY))
         self.assertEqual(voice_take.cost_usd("gemini-3.8-flash-tts", F.USAGE, datetime.date(2027, 1, 2)), 0.0127)
+
+
+class PronRules:
+    """The matching cases, run against each copy of pron(). Needs Base's temp folder."""
+
+    def pron(self, rules, module=voice_take):
+        path = os.path.join(self.dir, "pron.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(rules)
+        return module.pron(path)
+
+    def rules_hold(self, module):
+        say = self.pron("Tamio=Tai-mô\nAI=ây ai\n", module)
+        self.assertEqual(say("Tamio"), "Tai-mô")
+        self.assertEqual(say("Hai mươi"), "Hai mươi")
+        self.assertEqual(say("ai cũng hiểu"), "ai cũng hiểu")
+        self.assertEqual(say("AI"), "ây ai")
+        self.assertEqual(say("Tamiox"), "Tamiox", "whole words only")
+        say = self.pron("AI=ây ai\nTamio=Tai-mô\n", module)
+        self.assertEqual(say("Tamio"), "Tai-mô", "file order does not matter")
+        self.assertEqual(say("Hai mươi"), "Hai mươi")
+        self.assertEqual(say("ai cũng hiểu"), "ai cũng hiểu")
+        self.assertEqual(say("AI"), "ây ai")
+        self.assertEqual(self.pron("cat=dog\ndog=fish\n", module)("cat"), "dog", "one pass: no rule sees another's output")
+        self.assertEqual(self.pron("Hai=A\nHai mươi=B\n", module)("Hai mươi"), "B", "longest key first")
+        self.assertEqual(self.pron("Hai=A\nHai mươi=B\n", module)("Hai"), "A")
+        self.assertEqual(self.pron("Hai=A\nHai=B\n", module)("Hai"), "A", "of two equal keys the first wins")
+        say = self.pron("TAMIOWORKS=Ta mi uốc\nlumidesk=lu mi desk\n", module)
+        self.assertEqual(say("tamioworks"), "Ta mi uốc", "a key longer than 7 letters ignores case")
+        self.assertEqual(say("Lumidesk"), "lu mi desk", "a lower-case key ignores case")
+        self.assertEqual(self.pron("ai=ây ai\n", module)("ai\u0301"), "ai\u0301", "a combining mark is a word character")
+        self.assertEqual(self.pron("Tamio=Tai\\1-mô\n", module)("Tamio"), "Tai\\1-mô", "said text is literal")
+        self.assertEqual(self.pron("=x\nTamio=Tai-mô\n", module)("Tamio"), "Tai-mô", "an empty key is skipped")
+        self.assertEqual(self.pron("%=phần trăm\n", module)("giảm 50% rồi"), "giảm 50phần trăm rồi", "a key that is a symbol matches next to a digit")
+        self.assertEqual(self.pron(".com=dot com\n", module)("example.com"), "exampledot com", "a key that starts with a symbol matches after a word")
+        self.assertEqual(self.pron("# Tamio=Tai-mô\n", module)("Tamio"), "Tamio", "no rules: unchanged")
+        self.assertEqual(module.pron(None)("Tamio"), "Tamio", "no file: unchanged")
+
+
+class Pronunciation(PronRules, Base):
+    def test_voice_take_pron(self):
+        self.rules_hold(voice_take)
+
+    def test_norm_gives_equal_words_for_script_and_heard(self):
+        say = self.pron("Tamio=Tai-mô\nAI=ây ai\n")
+        self.assertEqual(voice_take.norm("Tamio, AI cũng hiểu.", say),
+                         voice_take.norm("Tai-mô ây ai cũng hiểu", say))
+
+
+class ToolPronunciation(PronRules, Base):
+    @unittest.skipUnless(os.path.exists(TOOL), "tools/ is not in the published plugin")
+    def test_voice_one_take_pron(self):
+        self.rules_hold(load_tool())
 
 
 if __name__ == "__main__":

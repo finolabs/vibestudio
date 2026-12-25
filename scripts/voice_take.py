@@ -82,10 +82,24 @@ def pron(path):
         except OSError:
             raise UsageError(f"cannot read the pronunciation file {path}") from None
 
+    if not pairs:
+        return lambda text: text
+    # Whole words, one pass, longest key first (stable: of equal keys the first in the file wins).
+    # An all-capital key of up to 7 letters (such as AI) matches capitals only; any other key ignores case.
+    pairs.sort(key=lambda p: -len(p[0]))
+    word = r"[\w\u0300-\u036f]"  # \w, or a combining mark: Vietnamese can be in decomposed form
+    alts = []
+    for a, _ in pairs:
+        caps = a.isupper() and sum(c.isalpha() for c in a) <= 7
+        body = re.escape(a) if caps else "(?i:" + re.escape(a) + ")"
+        # A boundary only on a side where the key itself is a word character: "%" still matches in "50%".
+        head = "(?<!" + word + ")" if re.match(word, a[0]) else ""
+        tail = "(?!" + word + ")" if re.match(word, a[-1]) else ""
+        alts.append(head + "(" + body + ")" + tail)
+    rx = re.compile("|".join(alts))
+
     def say(text):
-        for a, b in pairs:
-            text = re.sub(re.escape(a), lambda _m, b=b: b, text, flags=re.I)
-        return text
+        return rx.sub(lambda m: pairs[m.lastindex - 1][1], text)
     return say
 
 

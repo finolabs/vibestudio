@@ -50,7 +50,7 @@ python3 ../../scripts/voice_take.py read TAKE --key-file F --free-key NAME --bil
   [--paid --paid-key PAIDNAME] [--say pron.txt] [--voice V --accent A --gender G --tone T]
 ```
 
-The whole script goes in one call, because the voice drifts between calls. `--paid` only after the user approved a sample of this style and agreed to pay for this film. `--say` is a pronunciation file, one `written=said` per line, applied to what is sent and to both sides of the check.
+The whole script goes in one call, because the voice drifts between calls. `--paid` only after the user approved a sample of this style and agreed to pay for this film. `--say` is a pronunciation file, one `written=said` per line, applied to what is sent and to both sides of the check: a key matches whole words only (a key that starts or ends with a symbol, such as `%`, is bounded only on its word side), all keys run in one pass, longest key first, and an all-capital key of up to 7 letters (such as `AI`) matches capitals only, while other keys ignore case.
 
 ## 4. Check
 
