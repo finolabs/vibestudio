@@ -55,10 +55,10 @@ def yavg(path, at, safe=False):
 def freezes(path, start, length, min_s, safe=False):
     try:
         min_s = float(min_s)  # formatted as a number below, so no text can reach the filter
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):  # OverflowError: an integer too large for a float
         raise RefError(f"freeze threshold is not a number: {min_s!r}") from None
     _, err = run(["ffmpeg", "-nostdin", "-hide_banner", "-nostats", "-ss", f"{start:.3f}", "-t", f"{length:.3f}",
-                  *_input(path, safe), "-map", "0:v:0", "-vf", f"freezedetect=n=0.003:d={min_s:g}", "-f", "null", "-"])
+                  *_input(path, safe), "-map", "0:v:0", "-vf", f"freezedetect=n=0.003:d={min_s!r}", "-f", "null", "-"])
     err = filter_log(err, "freezedetect")
     starts = [float(x) for x in re.findall(r"freeze_start: ([\d.]+)", err)]
     ends = [float(x) for x in re.findall(r"freeze_end: ([\d.]+)", err)]

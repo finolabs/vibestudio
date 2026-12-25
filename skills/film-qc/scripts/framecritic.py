@@ -102,7 +102,11 @@ def grid_filter(profile, aspect, w):
 
 def cmd_sheet(args, profile):
     freeze_s = profile["freeze_s"]  # reaches an ffmpeg filter, so it must be a number, not text
-    if not is_num(freeze_s) or not math.isfinite(freeze_s) or freeze_s <= 0:
+    try:
+        bad = not is_num(freeze_s) or not math.isfinite(freeze_s) or freeze_s <= 0
+    except OverflowError:  # an integer too large for a float
+        bad = True
+    if bad:
         raise InputError("profile freeze_s must be a number greater than 0")
     refuse_link(args.input)
     if filmdocs.linked_in_film(args.film, args.input):
@@ -194,37 +198,41 @@ def is_picture(path):
             or (head[:2] == b"BM" and head[6:10] == b"\0\0\0\0"))
 
 
-def model_sheet(film, path):
-    """True when path, with every link resolved, is a picture file in the film's boards/sheets folder, and no link in
-    the film folder is on the way to it. That folder is taken at its place in the film's resolved root, so a boards or
-    boards/sheets that is a link elsewhere matches nothing."""
-    sheets = os.path.join(os.path.realpath(film), "boards", "sheets")
-    if not (os.path.isfile(path) and path.lower().endswith(STILL_EXT)) or filmdocs.linked_in_film(film, path):
-        return False
-    return (os.path.commonpath([sheets, os.path.realpath(path)]) == sheets and is_picture(path))
+def model_sheet(root, path):
+    """The resolved path of path when it is a picture file in the boards/sheets folder of root, and no link in the film
+    folder is on the way to it; otherwise None. root is the film folder's resolved path. The folder is compared by
+    identity (filmdocs.inside), so a letter case the filesystem ignores still matches."""
+    if not (os.path.isfile(path) and path.lower().endswith(STILL_EXT)) or filmdocs.linked_in_film(root, path):
+        return None
+    real = os.path.realpath(path)
+    if not filmdocs.inside(os.path.join(root, "boards", "sheets"), real) or not is_picture(real):
+        return None
+    return real
 
 
 def resolve_sheets(film, cell):
-    """(image paths, tokens with no image). Only a model sheet (see model_sheet) is listed, so a film from elsewhere
-    cannot make the reviewer open a private file, whatever its text names."""
+    """(image paths, tokens with no image). Every candidate is built from the film's resolved path once, and the path
+    checked is the path listed. Only a model sheet (see model_sheet) is listed, so a film from elsewhere cannot make
+    the reviewer open a private file, whatever its text names."""
+    root = os.path.realpath(film)
+    sheets = os.path.join(root, "boards", "sheets")
     found, unresolved = [], []
     for raw in cell.split(","):
         tok = raw.replace("`", "").strip()
         if not tok:
             continue
         if "/" in tok or tok.lower().endswith(STILL_EXT):
-            path = os.path.join(film, tok)  # as written: a link on the way is seen, not collapsed by abspath
-            if model_sheet(film, path):
-                found.append(os.path.abspath(path))
+            path = model_sheet(root, os.path.join(root, tok))
+            if path:
+                found.append(path)
             else:
                 unresolved.append(tok)
             continue
-        sheets = os.path.join(film, "boards", "sheets")
         exact = os.path.join(sheets, f"{tok}.png")
         pattern = os.path.join(glob.escape(sheets), glob.escape(tok) + "-*.png")
         matches = [exact] if os.path.isfile(exact) else sorted(glob.glob(pattern))
-        inside = [m for m in map(os.path.abspath, matches) if model_sheet(film, m)]
-        found += [m for m in inside if m not in found]
+        inside = [r for r in (model_sheet(root, m) for m in matches) if r]
+        found += [r for r in inside if r not in found]
         if not inside or len(inside) < len(matches):
             unresolved.append(tok)
     return found, unresolved
@@ -263,6 +271,7 @@ def file_list(shot, fixed, sheets):
 
 def cmd_packet(args, profile):
     headers, row, _ = shot_row(args.film, args.shot)
+    film_root = os.path.realpath(args.film)  # the model sheets are listed from this resolved path
     sheet_dir = os.path.abspath(args.sheet_dir)
     for name in ("sheet.png", "sheet-360.png"):  # the reviewer opens them; a link could show it a private image
         refuse_link(os.path.join(sheet_dir, name))
@@ -324,7 +333,7 @@ def cmd_packet(args, profile):
             if p not in files:
                 files.append(p)
         # Named by path inside the film; the full path is in the file list.
-        L += quoted("\n".join(f"- Model-sheet image: `{os.path.relpath(p, args.film)}`" for p in found))
+        L += quoted("\n".join(f"- Model-sheet image: `{os.path.relpath(p, film_root)}`" for p in found))
         L += quoted("\n".join(f"- Model-sheet token unresolved: `{t}`" for t in unresolved))
         L.append("")
 

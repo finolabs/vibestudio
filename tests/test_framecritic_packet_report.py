@@ -270,8 +270,34 @@ class ModelSheetPaths(unittest.TestCase):
     def test_a_film_folder_reached_through_a_link_still_resolves(self):
         link = os.path.join(self.tmp.name, "link")
         os.symlink(self.film, link)
-        self.assertEqual(framecritic.resolve_sheets(link, "01"),
-                         ([os.path.join(link, "boards", "sheets", "01-hero.png")], []))
+        self.assertEqual(framecritic.resolve_sheets(link, "01"), ([os.path.realpath(self.inside)], []))
+
+    def test_the_picture_checked_through_dots_after_a_link_is_the_one_listed(self):
+        # The film is typed as a/link/../film, where link is real/deep: the film is real/film. abspath would
+        # collapse the dots to a/film, a second folder with another picture, which must never be listed.
+        real = os.path.join(self.tmp.name, "real")
+        os.makedirs(os.path.join(real, "deep"))
+        right_sheets = os.path.join(real, "film", "boards", "sheets")
+        os.makedirs(right_sheets)
+        right = picture(os.path.join(right_sheets, "01-hero.png"))
+        decoy_sheets = os.path.join(self.tmp.name, "a", "film", "boards", "sheets")
+        os.makedirs(decoy_sheets)
+        picture(os.path.join(decoy_sheets, "01-hero.png"))
+        os.symlink(os.path.join(real, "deep"), os.path.join(self.tmp.name, "a", "link"))
+        typed = os.path.join(self.tmp.name, "a", "link", "..", "film")
+        for token in ("boards/sheets/01-hero.png", "01"):
+            with self.subTest(token):
+                self.assertEqual(framecritic.resolve_sheets(typed, token), ([os.path.realpath(right)], []))
+
+    def test_a_sheet_named_with_another_letter_case_resolves_on_a_case_blind_filesystem(self):
+        if not os.path.isfile(os.path.join(self.film, "BOARDS", "SHEETS", "01-hero.png")):
+            self.skipTest("the filesystem tells letter case apart")
+        for token in ("BOARDS/SHEETS/01-hero.png", "01-HERO"):
+            with self.subTest(token):
+                found, unresolved = framecritic.resolve_sheets(self.film, token)
+                self.assertEqual(unresolved, [])
+                self.assertEqual(len(found), 1)
+                self.assertTrue(os.path.samefile(found[0], self.inside))
 
 
 class ModelSheetRule(unittest.TestCase):

@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(PLUGIN, "scripts"))
@@ -59,6 +60,19 @@ class Detect(unittest.TestCase):
     def test_freeze_threshold_must_be_a_number(self):
         with self.assertRaises(detect.RefError):
             detect.freezes(self.film, 0.0, 4.0, "1.5,negate", safe=True)
+
+    def test_freeze_threshold_too_large_for_a_float_is_refused(self):
+        with self.assertRaises(detect.RefError):
+            detect.freezes(self.film, 0.0, 4.0, 10 ** 309, safe=True)
+
+    def test_freeze_threshold_reaches_ffmpeg_with_its_value(self):
+        for value in (1.000001, 1000000):
+            with self.subTest(value=value), mock.patch.object(detect, "run", return_value=("", "")) as run:
+                detect.freezes(self.film, 0.0, 4.0, value, safe=True)
+                arg = next(a for a in run.call_args.args[0] if a.startswith("freezedetect="))
+                text = arg.rsplit("d=", 1)[1]
+                self.assertEqual(float(text), value, arg)
+                self.assertNotIn("e", text, arg)  # a plain decimal, as ffmpeg reads it
 
     def test_silence(self):
         found = detect.silences(self.film, -50, 0.5)

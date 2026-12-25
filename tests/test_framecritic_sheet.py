@@ -179,6 +179,23 @@ class SheetTests(unittest.TestCase):
                 self.assertIn("freeze_s", err)
                 self.assertFalse(os.path.exists(out))
 
+    def test_a_freeze_s_too_large_for_a_float_exits_2_without_a_traceback(self):
+        clip = os.path.join(self.dir, "clean-big.mp4")
+        make_clip(clip, [("testsrc2", 4)])
+        with open(PROFILE, encoding="utf-8") as f:
+            data = json.load(f)
+        data["freeze_s"] = 10 ** 309
+        profile = os.path.join(self.dir, "profile-big.json")
+        with open(profile, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        out = os.path.join(self.dir, "out-freeze-big")
+        code, _, err = run_script("framecritic.py", "sheet", "--film", CLEAN_FILM, "--profile", profile,
+                                  "--shot", "01", "--input", clip, "--out", out)
+        self.assertEqual(code, 2, err)
+        self.assertIn("freeze_s", err)
+        self.assertNotIn("Traceback", err)
+        self.assertFalse(os.path.exists(out))
+
     def test_a_film_folder_reached_through_a_link_still_works_for_the_sheet(self):
         link = os.path.join(self.dir, "film-link")
         os.symlink(CLEAN_FILM, link)
