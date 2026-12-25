@@ -4,6 +4,16 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-25
+
+### Security
+
+- `film-qc`: the packet's file list for the `qc-critic` reviewer took any file inside the film folder that a film's `ASSETS.md` named as a model sheet. A film written by someone else could name `notes/private.md`, and the reviewer, following that film's text, could open it. Now only a picture file (PNG, JPEG, WebP or BMP, by its first bytes) directly in the film's `boards/sheets/` folder is listed, with every link resolved. A model sheet outside `boards/sheets/`, a text file renamed to `.png` and a link to either are reported in the packet as unresolved.
+
+### Fixed
+
+- `film-qc`: a film folder whose name held `[` or `]` found none of its model sheets, because the glob pattern read the brackets as wildcards.
+
 ## [0.1.1] - 2026-12-24
 
 ### Security
