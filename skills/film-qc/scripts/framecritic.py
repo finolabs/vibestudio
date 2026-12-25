@@ -188,14 +188,13 @@ def is_picture(path):
 
 
 def model_sheet(film, path):
-    """True when path, with every link resolved, is a picture file directly in the film's boards/sheets folder, and
-    that folder itself resolves inside the film."""
-    sheets = os.path.join(film, "boards", "sheets")
-    if not (filmdocs.inside(film, sheets) and os.path.isfile(path) and path.lower().endswith(STILL_EXT)):
+    """True when path, with every link resolved, is a picture file in the film's boards/sheets folder. That folder is
+    taken at its place in the film's resolved root, so a boards or boards/sheets that is a link elsewhere matches
+    nothing."""
+    sheets = os.path.join(os.path.realpath(film), "boards", "sheets")
+    if not (os.path.isfile(path) and path.lower().endswith(STILL_EXT)):
         return False
-    real_sheets = os.path.realpath(sheets)
-    return (os.path.commonpath([real_sheets, os.path.realpath(path)]) == real_sheets
-            and is_picture(path))
+    return (os.path.commonpath([sheets, os.path.realpath(path)]) == sheets and is_picture(path))
 
 
 def resolve_sheets(film, cell):

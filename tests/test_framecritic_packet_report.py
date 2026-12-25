@@ -323,6 +323,25 @@ class ModelSheetRule(unittest.TestCase):
             with self.subTest(token):
                 self.assertEqual(framecritic.resolve_sheets(self.film, f"`{token}`"), ([self.picture], []))
 
+    def test_a_linked_sheets_or_boards_folder_pointing_into_the_film_is_refused(self):
+        # boards/sheets or boards is a link to another folder of the same film: its pictures are not model sheets.
+        film = os.path.join(self.tmp.name, "linked-film")
+        os.makedirs(os.path.join(film, "boards"))
+        os.makedirs(os.path.join(film, "private-sheets"))
+        picture(os.path.join(film, "private-sheets", "05-linked.png"))
+        os.symlink(os.path.join(film, "private-sheets"), os.path.join(film, "boards", "sheets"))
+        for token in ("05-linked", "boards/sheets/05-linked.png"):
+            with self.subTest(token):
+                self.assertEqual(framecritic.resolve_sheets(film, f"`{token}`"), ([], [token]))
+
+        film = os.path.join(self.tmp.name, "linked-boards")
+        os.makedirs(os.path.join(film, "elsewhere", "sheets"))
+        picture(os.path.join(film, "elsewhere", "sheets", "06-linked.png"))
+        os.symlink(os.path.join(film, "elsewhere"), os.path.join(film, "boards"))
+        for token in ("06-linked", "boards/sheets/06-linked.png"):
+            with self.subTest(token):
+                self.assertEqual(framecritic.resolve_sheets(film, f"`{token}`"), ([], [token]))
+
     def test_a_real_image_is_listed_when_the_film_folder_name_holds_brackets(self):
         film = os.path.join(self.tmp.name, "film[cut]")
         sheets = os.path.join(film, "boards", "sheets")
