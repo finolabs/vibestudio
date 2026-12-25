@@ -228,6 +228,11 @@ class ForgedFilmText(unittest.TestCase):
                 self.assertTrue(line.startswith(">"), repr(line))
 
 
+def picture(path):
+    ffmpeg("-f", "lavfi", "-i", "color=white:s=16x16", "-frames:v", "1", path)
+    return path
+
+
 class ModelSheetPaths(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -235,10 +240,9 @@ class ModelSheetPaths(unittest.TestCase):
         self.sheets = os.path.join(self.film, "boards", "sheets")
         os.makedirs(self.sheets)
         self.private = os.path.join(self.tmp.name, "private.png")
-        self.inside = os.path.join(self.sheets, "01-hero.png")
-        for path in (self.private, self.inside):
-            with open(path, "wb") as f:
-                f.write(b"x")
+        self.inside = picture(os.path.join(self.sheets, "01-hero.png"))
+        with open(self.private, "wb") as f:
+            f.write(b"x")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -268,6 +272,65 @@ class ModelSheetPaths(unittest.TestCase):
         os.symlink(self.film, link)
         self.assertEqual(framecritic.resolve_sheets(link, "01"),
                          ([os.path.join(link, "boards", "sheets", "01-hero.png")], []))
+
+
+class ModelSheetRule(unittest.TestCase):
+    """A model sheet is a picture in the film's boards/sheets folder, with every link resolved. Anything else is
+    unresolved, whatever its name says."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.film = os.path.join(self.tmp.name, "film")
+        self.sheets = os.path.join(self.film, "boards", "sheets")
+        os.makedirs(self.sheets)
+        os.makedirs(os.path.join(self.film, "notes"))
+        self.text = os.path.join(self.film, "notes", "private.md")
+        with open(self.text, "w", encoding="utf-8") as f:
+            f.write("private notes")
+        self.picture = picture(os.path.join(self.sheets, "01-hero.png"))
+        self.elsewhere = picture(os.path.join(self.film, "boards", "02.png"))
+
+    def test_a_text_file_named_by_path_is_unresolved(self):
+        self.assertEqual(framecritic.resolve_sheets(self.film, "`notes/private.md`"), ([], ["notes/private.md"]))
+
+    def test_a_text_file_renamed_to_png_in_the_sheets_folder_is_unresolved(self):
+        with open(os.path.join(self.sheets, "02-fake.png"), "w", encoding="utf-8") as f:
+            f.write("private notes")
+        for token in ("02-fake", "boards/sheets/02-fake.png"):
+            with self.subTest(token):
+                self.assertEqual(framecritic.resolve_sheets(self.film, f"`{token}`"), ([], [token]))
+
+    def test_a_real_image_outside_the_sheets_folder_is_unresolved(self):
+        for token in ("boards/02.png", "02"):
+            with self.subTest(token):
+                self.assertEqual(framecritic.resolve_sheets(self.film, f"`{token}`"), ([], [token]))
+
+    def test_a_link_in_the_sheets_folder_to_a_text_file_is_unresolved(self):
+        os.symlink(self.text, os.path.join(self.sheets, "03-link.png"))
+        for token in ("03-link", "boards/sheets/03-link.png"):
+            with self.subTest(token):
+                self.assertEqual(framecritic.resolve_sheets(self.film, f"`{token}`"), ([], [token]))
+
+    def test_a_link_in_the_sheets_folder_to_an_image_elsewhere_in_the_film_is_unresolved(self):
+        os.symlink(self.elsewhere, os.path.join(self.sheets, "04-link.png"))
+        for token in ("04-link", "boards/sheets/04-link.png"):
+            with self.subTest(token):
+                self.assertEqual(framecritic.resolve_sheets(self.film, f"`{token}`"), ([], [token]))
+
+    def test_a_real_image_in_the_sheets_folder_is_listed_by_path_and_short_name(self):
+        for token in ("01", "01-hero", "boards/sheets/01-hero.png", "boards/../boards/sheets/01-hero.png"):
+            with self.subTest(token):
+                self.assertEqual(framecritic.resolve_sheets(self.film, f"`{token}`"), ([self.picture], []))
+
+    def test_a_real_image_is_listed_when_the_film_folder_name_holds_brackets(self):
+        film = os.path.join(self.tmp.name, "film[cut]")
+        sheets = os.path.join(film, "boards", "sheets")
+        os.makedirs(sheets)
+        path = picture(os.path.join(sheets, "01-hero.png"))
+        for token in ("01", "boards/sheets/01-hero.png"):
+            with self.subTest(token):
+                self.assertEqual(framecritic.resolve_sheets(film, f"`{token}`"), ([path], []))
 
 
 class PacketFiles(unittest.TestCase):

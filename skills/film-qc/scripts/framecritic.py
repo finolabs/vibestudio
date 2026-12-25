@@ -178,12 +178,29 @@ def quoted_tokens(cell):
     return [t.strip() for t in toks if t.strip()]
 
 
-def resolve_sheets(film, cell):
-    """(image paths, tokens with no image). An image that resolves outside the film folder is not listed, so a
-    film from elsewhere cannot make the reviewer open a private file."""
-    def usable(path):
-        return os.path.isfile(path) and filmdocs.inside(film, path)
+def is_picture(path):
+    """True when the first bytes of the file are those of a PNG, JPEG, WebP or BMP file."""
+    with open(path, "rb") as f:
+        head = f.read(14)
+    return (head.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff"))
+            or (head[:4] == b"RIFF" and head[8:12] == b"WEBP")
+            or (head[:2] == b"BM" and head[6:10] == b"\0\0\0\0"))
 
+
+def model_sheet(film, path):
+    """True when path, with every link resolved, is a picture file directly in the film's boards/sheets folder, and
+    that folder itself resolves inside the film."""
+    sheets = os.path.join(film, "boards", "sheets")
+    if not (filmdocs.inside(film, sheets) and os.path.isfile(path) and path.lower().endswith(STILL_EXT)):
+        return False
+    real_sheets = os.path.realpath(sheets)
+    return (os.path.commonpath([real_sheets, os.path.realpath(path)]) == real_sheets
+            and is_picture(path))
+
+
+def resolve_sheets(film, cell):
+    """(image paths, tokens with no image). Only a model sheet (see model_sheet) is listed, so a film from elsewhere
+    cannot make the reviewer open a private file, whatever its text names."""
     found, unresolved = [], []
     for raw in cell.split(","):
         tok = raw.replace("`", "").strip()
@@ -191,14 +208,16 @@ def resolve_sheets(film, cell):
             continue
         if "/" in tok or tok.lower().endswith(STILL_EXT):
             path = os.path.abspath(os.path.join(film, tok))
-            if usable(path):
+            if model_sheet(film, path):
                 found.append(path)
             else:
                 unresolved.append(tok)
             continue
-        exact = os.path.join(film, "boards", "sheets", f"{tok}.png")
-        matches = [exact] if os.path.isfile(exact) else sorted(glob.glob(os.path.join(film, "boards", "sheets", glob.escape(tok) + "-*.png")))
-        inside = [m for m in map(os.path.abspath, matches) if usable(m)]
+        sheets = os.path.join(film, "boards", "sheets")
+        exact = os.path.join(sheets, f"{tok}.png")
+        pattern = os.path.join(glob.escape(sheets), glob.escape(tok) + "-*.png")
+        matches = [exact] if os.path.isfile(exact) else sorted(glob.glob(pattern))
+        inside = [m for m in map(os.path.abspath, matches) if model_sheet(film, m)]
         found += [m for m in inside if m not in found]
         if not inside or len(inside) < len(matches):
             unresolved.append(tok)

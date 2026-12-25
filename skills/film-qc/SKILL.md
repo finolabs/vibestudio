@@ -29,6 +29,7 @@ Write all output under one `--out` folder outside the film, for example `exports
 1. **Sheet.** `python3 scripts/framecritic.py sheet --film FILM_DIR --profile PROFILE --shot ID --input CLIP_OR_STILL --out OUT/sheet`
    For a clip that holds more than this shot, add `--input-start S` (the film time at which the clip starts). This writes `sheet.png`, `sheet-360.png`, `index.json` (tile → film time) and `deterministic.json` (black first frame, frozen stretches, wrong length).
 2. **Packet.** `python3 scripts/framecritic.py packet --film FILM_DIR --profile PROFILE --shot ID --sheet-dir OUT/sheet --out OUT/packet`
+   The packet reads a model sheet only if it is an image file (PNG, JPEG, WebP or BMP) in the film's `boards/sheets/` folder; any other file named in `ASSETS.md` is reported as unresolved.
 3. **Reviewer.** Run the reviewer in a fresh context, never in the context that made the shot. On Claude Code, call the `qc-critic` agent with the absolute path of `OUT/packet/packet.md` and the round number. Elsewhere, start a fresh subagent and give it the instructions in `references/qc-critic.md` plus the packet path. Save its reply, unchanged, as `OUT/findings-rN.json`.
 4. **Report.** `python3 scripts/framecritic.py report --packet-dir OUT/packet --findings OUT/findings-rN.json --out OUT`
    Exit 2 means the reviewer's JSON broke the schema; the reasons are printed. Send them back to the reviewer once and ask for a corrected reply. Exit 1 means there is a P0.
