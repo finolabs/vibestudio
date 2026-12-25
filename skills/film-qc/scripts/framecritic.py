@@ -202,10 +202,12 @@ def model_sheet(root, path):
     """The resolved path of path when it is a picture file in the boards/sheets folder of root, and no link in the film
     folder is on the way to it; otherwise None. root is the film folder's resolved path. The folder is compared by
     identity (filmdocs.inside), so a letter case the filesystem ignores still matches."""
-    if not (os.path.isfile(path) and path.lower().endswith(STILL_EXT)) or filmdocs.linked_in_film(root, path):
+    sheets = os.path.join(root, "boards", "sheets")
+    if not (os.path.isfile(path) and path.lower().endswith(STILL_EXT)) or filmdocs.linked_in_film(root, path) \
+            or filmdocs.linked_in_film(root, sheets):
         return None
     real = os.path.realpath(path)
-    if not filmdocs.inside(os.path.join(root, "boards", "sheets"), real) or not is_picture(real):
+    if not filmdocs.inside(sheets, real) or not is_picture(real):
         return None
     return real
 

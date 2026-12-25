@@ -53,10 +53,11 @@ class PacketTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        cls.film = copy_film_with_sheets(os.path.join(cls.tmp.name, "film"))
+        cls.root = os.path.realpath(cls.tmp.name)
+        cls.film = copy_film_with_sheets(os.path.join(cls.root, "film"))
         cls.hash_before = tree_hash(cls.film)
-        cls.sheet_dir = os.path.join(cls.tmp.name, "qc", "sheet")
-        cls.packet_dir = os.path.join(cls.tmp.name, "qc", "packet")
+        cls.sheet_dir = os.path.join(cls.root, "qc", "sheet")
+        cls.packet_dir = os.path.join(cls.root, "qc", "packet")
         cls.lint_code, _, _ = lint_json(cls.film)
         cls.sheet_code, _, cls.sheet_err = run_script(
             "framecritic.py", "sheet", "--film", cls.film, "--profile", PROFILE, "--shot", "02",
@@ -66,12 +67,12 @@ class PacketTests(unittest.TestCase):
             "--sheet-dir", cls.sheet_dir, "--out", cls.packet_dir)
         with open(os.path.join(cls.packet_dir, "packet.md"), encoding="utf-8") as f:
             cls.packet = f.read()
-        findings = write_json(os.path.join(cls.tmp.name, "findings.json"), {
+        findings = write_json(os.path.join(cls.root, "findings.json"), {
             "shot": "02", "round": 1, "findings": [
                 {"id": "F1", "severity": "P1", "time": 4.5, "source": "grid", "evidence": "caption low", "fix": "raise it"}]})
         cls.report_code, _, cls.report_err = run_script(
             "framecritic.py", "report", "--packet-dir", cls.packet_dir, "--findings", findings,
-            "--out", os.path.join(cls.tmp.name, "qc", "review"))
+            "--out", os.path.join(cls.root, "qc", "review"))
 
     @classmethod
     def tearDownClass(cls):
@@ -161,14 +162,15 @@ class ForgedFilmText(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        cls.outside = os.path.join(cls.tmp.name, "private", "notes.md")
-        cls.film = copy_film_with_sheets(os.path.join(cls.tmp.name, "film"))
+        cls.root = os.path.realpath(cls.tmp.name)
+        cls.outside = os.path.join(cls.root, "private", "notes.md")
+        cls.film = copy_film_with_sheets(os.path.join(cls.root, "film"))
         cls.edit("SPEC.md", "- Ink line on an ivory ground; LOOK-MARKER.", FORGED_LOOK.format(out=cls.outside))
         cls.edit("ASSETS.md", "| The hero |", f"| The hero, see `{cls.outside}` |")
         cls.edit("SHOTS.md", "The lamp lights as the command runs.",
                  f"The lamp lights as the command runs. See `{cls.outside}`.")
-        cls.sheet_dir = os.path.join(cls.tmp.name, "qc", "sheet")
-        cls.packet_dir = os.path.join(cls.tmp.name, "qc", "packet")
+        cls.sheet_dir = os.path.join(cls.root, "qc", "sheet")
+        cls.packet_dir = os.path.join(cls.root, "qc", "packet")
         sheet_code, _, sheet_err = run_script(
             "framecritic.py", "sheet", "--film", cls.film, "--profile", PROFILE, "--shot", "02",
             "--input", os.path.join(cls.film, "boards", "02.png"), "--out", cls.sheet_dir)
@@ -236,10 +238,11 @@ def picture(path):
 class ModelSheetPaths(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.film = os.path.join(self.tmp.name, "film")
+        self.root = os.path.realpath(self.tmp.name)
+        self.film = os.path.join(self.root, "film")
         self.sheets = os.path.join(self.film, "boards", "sheets")
         os.makedirs(self.sheets)
-        self.private = os.path.join(self.tmp.name, "private.png")
+        self.private = os.path.join(self.root, "private.png")
         self.inside = picture(os.path.join(self.sheets, "01-hero.png"))
         with open(self.private, "wb") as f:
             f.write(b"x")
@@ -268,23 +271,23 @@ class ModelSheetPaths(unittest.TestCase):
                 self.assertEqual(framecritic.resolve_sheets(self.film, token), ([self.inside], []))
 
     def test_a_film_folder_reached_through_a_link_still_resolves(self):
-        link = os.path.join(self.tmp.name, "link")
+        link = os.path.join(self.root, "link")
         os.symlink(self.film, link)
         self.assertEqual(framecritic.resolve_sheets(link, "01"), ([os.path.realpath(self.inside)], []))
 
     def test_the_picture_checked_through_dots_after_a_link_is_the_one_listed(self):
         # The film is typed as a/link/../film, where link is real/deep: the film is real/film. abspath would
         # collapse the dots to a/film, a second folder with another picture, which must never be listed.
-        real = os.path.join(self.tmp.name, "real")
+        real = os.path.join(self.root, "real")
         os.makedirs(os.path.join(real, "deep"))
         right_sheets = os.path.join(real, "film", "boards", "sheets")
         os.makedirs(right_sheets)
         right = picture(os.path.join(right_sheets, "01-hero.png"))
-        decoy_sheets = os.path.join(self.tmp.name, "a", "film", "boards", "sheets")
+        decoy_sheets = os.path.join(self.root, "a", "film", "boards", "sheets")
         os.makedirs(decoy_sheets)
         picture(os.path.join(decoy_sheets, "01-hero.png"))
-        os.symlink(os.path.join(real, "deep"), os.path.join(self.tmp.name, "a", "link"))
-        typed = os.path.join(self.tmp.name, "a", "link", "..", "film")
+        os.symlink(os.path.join(real, "deep"), os.path.join(self.root, "a", "link"))
+        typed = os.path.join(self.root, "a", "link", "..", "film")
         for token in ("boards/sheets/01-hero.png", "01"):
             with self.subTest(token):
                 self.assertEqual(framecritic.resolve_sheets(typed, token), ([os.path.realpath(right)], []))
@@ -306,8 +309,9 @@ class ModelSheetRule(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        self.root = os.path.realpath(self.tmp.name)
         self.addCleanup(self.tmp.cleanup)
-        self.film = os.path.join(self.tmp.name, "film")
+        self.film = os.path.join(self.root, "film")
         self.sheets = os.path.join(self.film, "boards", "sheets")
         os.makedirs(self.sheets)
         os.makedirs(os.path.join(self.film, "notes"))
@@ -357,7 +361,7 @@ class ModelSheetRule(unittest.TestCase):
 
     def test_a_linked_sheets_or_boards_folder_pointing_into_the_film_is_refused(self):
         # boards/sheets or boards is a link to another folder of the same film: its pictures are not model sheets.
-        film = os.path.join(self.tmp.name, "linked-film")
+        film = os.path.join(self.root, "linked-film")
         os.makedirs(os.path.join(film, "boards"))
         os.makedirs(os.path.join(film, "private-sheets"))
         picture(os.path.join(film, "private-sheets", "05-linked.png"))
@@ -366,7 +370,7 @@ class ModelSheetRule(unittest.TestCase):
             with self.subTest(token):
                 self.assertEqual(framecritic.resolve_sheets(film, f"`{token}`"), ([], [token]))
 
-        film = os.path.join(self.tmp.name, "linked-boards")
+        film = os.path.join(self.root, "linked-boards")
         os.makedirs(os.path.join(film, "elsewhere", "sheets"))
         picture(os.path.join(film, "elsewhere", "sheets", "06-linked.png"))
         os.symlink(os.path.join(film, "elsewhere"), os.path.join(film, "boards"))
@@ -374,8 +378,20 @@ class ModelSheetRule(unittest.TestCase):
             with self.subTest(token):
                 self.assertEqual(framecritic.resolve_sheets(film, f"`{token}`"), ([], [token]))
 
+    def test_a_boards_folder_linked_out_of_the_film_is_refused_even_through_dots(self):
+        # boards is a link to ../other, a sibling of the film. The dotted token names no link in the film, but it
+        # resolves to other/sheets, which is not a model sheet of this film.
+        other = os.path.join(self.root, "other", "sheets")
+        os.makedirs(other)
+        picture(os.path.join(other, "07-outside.png"))
+        film = os.path.join(self.root, "film-linked-out")
+        os.makedirs(os.path.join(film, "renders"))
+        os.symlink(os.path.join("..", "other"), os.path.join(film, "boards"))
+        token = "renders/../../other/sheets/07-outside.png"
+        self.assertEqual(framecritic.resolve_sheets(film, f"`{token}`"), ([], [token]))
+
     def test_a_real_image_is_listed_when_the_film_folder_name_holds_brackets(self):
-        film = os.path.join(self.tmp.name, "film[cut]")
+        film = os.path.join(self.root, "film[cut]")
         sheets = os.path.join(film, "boards", "sheets")
         os.makedirs(sheets)
         path = picture(os.path.join(sheets, "01-hero.png"))
@@ -389,15 +405,16 @@ class PacketFiles(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        self.root = os.path.realpath(self.tmp.name)
         self.addCleanup(self.tmp.cleanup)
-        self.film = os.path.join(self.tmp.name, "film")
+        self.film = os.path.join(self.root, "film")
         shutil.copytree(CLEAN_FILM, self.film)
-        self.sheet = os.path.join(self.tmp.name, "sheet")
+        self.sheet = os.path.join(self.root, "sheet")
         os.makedirs(self.sheet)
         write_json(os.path.join(self.sheet, "index.json"), {
             "shot": "02", "input": "x.png", "still": True, "aspect": "9:16", "tiles": [], "columns": 1})
         write_json(os.path.join(self.sheet, "deterministic.json"), {"shot": "02", "findings": []})
-        self.out = os.path.join(self.tmp.name, "packet")
+        self.out = os.path.join(self.root, "packet")
 
     def packet(self, film=None):
         return run_script("framecritic.py", "packet", "--film", film or self.film, "--profile", PROFILE,
@@ -406,7 +423,7 @@ class PacketFiles(unittest.TestCase):
     def test_a_document_linked_from_outside_is_refused(self):
         for name in ("SPEC.md", "SHOTS.md", "ASSETS.md", "FACTS.md"):
             with self.subTest(name):
-                path, outside = os.path.join(self.film, name), os.path.join(self.tmp.name, "outside-" + name)
+                path, outside = os.path.join(self.film, name), os.path.join(self.root, "outside-" + name)
                 os.rename(path, outside)
                 os.symlink(outside, path)
                 code, _, err = self.packet()
@@ -432,7 +449,7 @@ class PacketFiles(unittest.TestCase):
                 self.assertFalse(os.path.exists(self.out))
 
     def test_a_film_folder_reached_through_a_link_still_works(self):
-        link = os.path.join(self.tmp.name, "link")
+        link = os.path.join(self.root, "link")
         os.symlink(self.film, link)
         code, _, err = self.packet(link)
         self.assertEqual(code, 0, err)
@@ -440,7 +457,7 @@ class PacketFiles(unittest.TestCase):
             self.assertIn("LOOK-MARKER", f.read())
 
     def test_a_link_at_any_output_is_refused_before_anything_is_written(self):
-        victim = os.path.join(self.tmp.name, "victim.json")
+        victim = os.path.join(self.root, "victim.json")
         for name in ("packet.md", "deterministic.json", "index.json"):
             with self.subTest(name):
                 shutil.rmtree(self.out, ignore_errors=True)
@@ -455,7 +472,7 @@ class PacketFiles(unittest.TestCase):
                     self.assertEqual(json.load(f), "keep me")
 
     def test_a_contact_sheet_that_is_a_link_is_refused(self):
-        private = os.path.join(self.tmp.name, "private.png")
+        private = os.path.join(self.root, "private.png")
         with open(private, "wb") as f:
             f.write(b"x")
         for name in ("sheet.png", "sheet-360.png"):
@@ -470,7 +487,7 @@ class PacketFiles(unittest.TestCase):
                 self.assertFalse(os.path.exists(self.out))
 
     def test_an_output_folder_that_is_a_link_is_refused(self):
-        earlier = os.path.join(self.tmp.name, "earlier")
+        earlier = os.path.join(self.root, "earlier")
         os.makedirs(earlier)
         write_json(os.path.join(earlier, "index.json"), "keep me")
         os.symlink(earlier, self.out)
@@ -484,10 +501,10 @@ class PacketFiles(unittest.TestCase):
                 self.assertEqual(tree_hash(earlier), before)
 
     def test_an_output_folder_below_a_linked_parent_works(self):
-        real = os.path.join(self.tmp.name, "real")
+        real = os.path.join(self.root, "real")
         os.makedirs(real)
-        os.symlink(real, os.path.join(self.tmp.name, "project"))
-        self.out = os.path.join(self.tmp.name, "project", "qc", "packet")
+        os.symlink(real, os.path.join(self.root, "project"))
+        self.out = os.path.join(self.root, "project", "qc", "packet")
         code, _, err = self.packet()
         self.assertEqual(code, 0, err)
         self.assertTrue(os.path.isfile(os.path.join(real, "qc", "packet", "packet.md")))
@@ -501,17 +518,18 @@ class PacketFiles(unittest.TestCase):
 class ReportTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.packet_dir = os.path.join(self.tmp.name, "packet")
+        self.root = os.path.realpath(self.tmp.name)
+        self.packet_dir = os.path.join(self.root, "packet")
         os.makedirs(self.packet_dir)
         write_json(os.path.join(self.packet_dir, "deterministic.json"), {"shot": "07", "findings": [
             {"rule": "freeze", "severity": "P1", "shot": "07", "time": 51.0, "message": "still 51.0–55.0 s"}]})
-        self.out = os.path.join(self.tmp.name, "review")
+        self.out = os.path.join(self.root, "review")
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def report(self, data):
-        path = write_json(os.path.join(self.tmp.name, "f.json"), data)
+        path = write_json(os.path.join(self.root, "f.json"), data)
         return run_script("framecritic.py", "report", "--packet-dir", self.packet_dir, "--findings", path, "--out", self.out)
 
     def test_p0_writes_review_and_exits_1(self):
@@ -558,7 +576,7 @@ class ReportTests(unittest.TestCase):
 
     def test_a_link_at_the_review_file_is_refused(self):
         os.makedirs(self.out)
-        victim = write_json(os.path.join(self.tmp.name, "victim.json"), "keep me")
+        victim = write_json(os.path.join(self.root, "victim.json"), "keep me")
         os.symlink(victim, os.path.join(self.out, "REVIEW-07.md"))
         code, _, err = self.report({"shot": "07", "round": 1, "findings": []})
         self.assertEqual(code, 2)
@@ -578,12 +596,13 @@ class OddNames(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        self.root = os.path.realpath(self.tmp.name)
         self.addCleanup(self.tmp.cleanup)
-        self.film = copy_film_with_sheets(os.path.join(self.tmp.name, "film"))
+        self.film = copy_film_with_sheets(os.path.join(self.root, "film"))
         self.sheets = os.path.join(self.film, "boards", "sheets")
-        self.sheet = os.path.join(self.tmp.name, "sheet")
+        self.sheet = os.path.join(self.root, "sheet")
         os.makedirs(self.sheet)
-        self.out = os.path.join(self.tmp.name, "packet")
+        self.out = os.path.join(self.root, "packet")
 
     def packet(self, input_path="x.png"):
         write_json(os.path.join(self.sheet, "index.json"), {
@@ -639,10 +658,11 @@ class ForgedPaths(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        self.root = os.path.realpath(self.tmp.name)
         self.addCleanup(self.tmp.cleanup)
 
     def build(self, film_name, shot_text=None, sheet_name=None, render_name="render"):
-        film = copy_film_with_sheets(os.path.join(self.tmp.name, film_name))
+        film = copy_film_with_sheets(os.path.join(self.root, film_name))
         sheets = os.path.join(film, "boards", "sheets")
         models = [os.path.join(sheets, n) for n in BASE_SHEETS]
         if sheet_name:
@@ -654,13 +674,13 @@ class ForgedPaths(unittest.TestCase):
                 text = f.read()
             with open(shots, "w", encoding="utf-8") as f:
                 f.write(text.replace("The lamp lights as the command runs.", shot_text, 1))
-        render = os.path.join(self.tmp.name, render_name)
+        render = os.path.join(self.root, render_name)
         os.makedirs(render)
         write_json(os.path.join(render, "index.json"), {
             "shot": "02", "input": os.path.join(render, "clip.png"), "still": True, "aspect": "9:16", "tiles": [],
             "columns": 1})
         write_json(os.path.join(render, "deterministic.json"), {"shot": "02", "findings": []})
-        out = os.path.join(self.tmp.name, "out")
+        out = os.path.join(self.root, "out")
         code, _, err = run_script("framecritic.py", "packet", "--film", film, "--profile", PROFILE, "--shot", "02",
                                   "--sheet-dir", render, "--out", out)
         packet = os.path.join(out, "packet.md")
