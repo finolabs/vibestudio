@@ -56,6 +56,10 @@ class Detect(unittest.TestCase):
         self.assertEqual(len(found), 1, found)
         self.assertRange(found[0], (1.0, 3.0))
 
+    def test_freeze_threshold_must_be_a_number(self):
+        with self.assertRaises(detect.RefError):
+            detect.freezes(self.film, 0.0, 4.0, "1.5,negate", safe=True)
+
     def test_silence(self):
         found = detect.silences(self.film, -50, 0.5)
         self.assertEqual(len(found), 1, found)

@@ -139,6 +139,46 @@ class SheetTests(unittest.TestCase):
                 self.assertEqual(len(err.splitlines()), 1, err)
                 self.assertFalse(os.path.exists(out))
 
+    def test_a_render_typed_with_another_case_is_refused_through_a_linked_folder(self):
+        film = os.path.join(self.dir, "Film")
+        shutil.copytree(CLEAN_FILM, film)
+        spelled = os.path.join(self.dir, "film")
+        try:
+            same = os.path.samefile(film, spelled)
+        except OSError:
+            same = False
+        if not same:
+            self.skipTest("this filesystem tells the two spellings apart")
+        elsewhere = os.path.join(self.dir, "elsewhere")
+        os.makedirs(elsewhere)
+        make_clip(os.path.join(elsewhere, "clip.mp4"), [("testsrc2", 4)])
+        os.symlink(elsewhere, os.path.join(film, "linkdir"))
+        out = os.path.join(self.dir, "out-case")
+        code, _, err = run_script("framecritic.py", "sheet", "--film", film, "--profile", PROFILE,
+                                  "--shot", "01", "--input", os.path.join(spelled, "linkdir", "clip.mp4"),
+                                  "--out", out)
+        self.assertEqual(code, 2, err)
+        self.assertFalse(os.path.exists(out))
+
+    def test_freeze_s_that_is_not_a_positive_number_is_refused_before_anything_is_written(self):
+        clip = os.path.join(self.dir, "clean.mp4")
+        make_clip(clip, [("testsrc2", 4)])
+        values = ["2,negate", True, float("inf"), 0]
+        for n, value in enumerate(values):
+            with self.subTest(value=repr(value)):
+                with open(PROFILE, encoding="utf-8") as f:
+                    data = json.load(f)
+                data["freeze_s"] = value
+                profile = os.path.join(self.dir, f"profile-{n}.json")
+                with open(profile, "w", encoding="utf-8") as f:
+                    json.dump(data, f)
+                out = os.path.join(self.dir, f"out-freeze-{n}")
+                code, _, err = run_script("framecritic.py", "sheet", "--film", CLEAN_FILM, "--profile", profile,
+                                          "--shot", "01", "--input", clip, "--out", out)
+                self.assertEqual(code, 2, err)
+                self.assertIn("freeze_s", err)
+                self.assertFalse(os.path.exists(out))
+
     def test_a_film_folder_reached_through_a_link_still_works_for_the_sheet(self):
         link = os.path.join(self.dir, "film-link")
         os.symlink(CLEAN_FILM, link)

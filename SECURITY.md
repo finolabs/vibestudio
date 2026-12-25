@@ -12,12 +12,12 @@ Use GitHub's **Report a vulnerability** button on this repository's Security tab
 
 ## Scope
 
-The plugin treats film folders, takes, plans, clips, work folders and web answers that come from someone else as untrusted. These are in scope:
+The plugin treats takes, plans, clips, work folders and web answers that come from someone else as untrusted. These are in scope:
 
 - a file from such a folder that makes a script read, overwrite or send something outside it;
 - a key or a script that reaches a place the [privacy notes](PRIVACY.md) do not name;
 - a paid call made without the paid flag, or past the cap in an audition plan.
 
-`film-qc` sends what it reads to a model, so use it on films whose author you trust. The scripts refuse links in the film folder that they would read through, and list for the reviewer only pictures in `boards/sheets/`, but this does not make a hostile film safe to review.
+`film-qc` is for films, profiles and sheet folders you made yourself or got from someone you trust. It reads them, runs `ffmpeg` on what they name and sends what it reads to a model. It refuses some links and lists for the reviewer only pictures in `boards/sheets/`, which guards against mistakes, not against a hostile film.
 
-Out of scope: an attacker who already runs programs as you, and faults in Gemini, `ffmpeg`, Whisper or the host agent, which belong to their own projects; and what the `qc-critic` reviewer is shown or persuaded to open when `film-qc` runs on a film whose author you do not trust. A script that reads, overwrites or sends something outside the film folder stays in scope.
+Out of scope: an attacker who already runs programs as you, and faults in Gemini, `ffmpeg`, Whisper or the host agent, which belong to their own projects; and anything that needs a film, a profile or a sheet folder made by someone you do not trust to be given to `film-qc`.

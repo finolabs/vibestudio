@@ -19,10 +19,29 @@ def read(path):
         return f.read()
 
 
+def same_folder(a, b):
+    """True when a and b are one folder: the same spelling, or the same file on disk (a case-blind filesystem
+    holds one folder under two spellings). A path that does not exist is the same only as its own spelling."""
+    if a == b:
+        return True
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
 def inside(film, path):
-    """True when path, with every link resolved, lies in the film folder."""
+    """True when path, with every link resolved, lies in the film folder. Each folder above the path is compared
+    with the film folder by identity, so the spelling of the path does not matter."""
     root = os.path.realpath(film)
-    return os.path.commonpath([root, os.path.realpath(path)]) == root
+    node = os.path.realpath(path)
+    while True:
+        if same_folder(node, root):
+            return True
+        parent = os.path.dirname(node)
+        if parent == node:
+            return False
+        node = parent
 
 
 def linked_in_film(film, path):

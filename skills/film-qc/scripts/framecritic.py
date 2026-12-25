@@ -101,6 +101,9 @@ def grid_filter(profile, aspect, w):
 
 
 def cmd_sheet(args, profile):
+    freeze_s = profile["freeze_s"]  # reaches an ffmpeg filter, so it must be a number, not text
+    if not is_num(freeze_s) or not math.isfinite(freeze_s) or freeze_s <= 0:
+        raise InputError("profile freeze_s must be a number greater than 0")
     refuse_link(args.input)
     if filmdocs.linked_in_film(args.film, args.input):
         raise InputError(f"{args.input} is or passes through a symbolic link in the film folder; "
@@ -154,7 +157,7 @@ def cmd_sheet(args, profile):
     if not still:
         cs = max(0.0, a - in_start)
         covered = min(clip_dur - cs, b - a)
-        for fa, fb in freezes(args.input, cs, max(covered, 0.0), profile["freeze_s"]):
+        for fa, fb in freezes(args.input, cs, max(covered, 0.0), freeze_s):
             add("freeze", "P1", round(a + fa, 3), f"picture stands still from {a + fa:.2f} to {a + fb:.2f} s (film time)")
         tol = profile["duration_tolerance_s"]
         if args.input_start is None or abs(in_start - a) < 1e-6:
