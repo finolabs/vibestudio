@@ -4,7 +4,7 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ## [Unreleased]
 
-## [0.1.3] - 2026-12-25
+## [0.1.3] - 2026-12-26
 
 ### Changed
 
@@ -15,6 +15,11 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 ### Fixed
 
 - `voice_take.py --say`: a key matched inside other words and rules chained into each other, so the voice read those words wrongly.
+
+### Known limits
+
+- `voice_check.py`: when a spoken form is also a key and the recogniser writes one name of a sentence as sent and another as written, a correct take is still reported as differing. Listen to the sentence before you record it again, or avoid a spoken form that is also a key.
+- `voice_check.py`: a key of several words, such as `New York`, is not matched when the heard words are aligned for timing, as in earlier versions. When a chapter's opening words are affected, alignment can stop with an error.
 
 ## [0.1.2] - 2026-12-25
 
