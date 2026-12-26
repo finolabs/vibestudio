@@ -82,11 +82,14 @@ def canon(tokens, accent):
 
 
 def compare(script, heard, say, accent):
-    """'same', 'accent' (differs only by the cast accent's sounds) or 'differs'."""
-    a, b = T.norm(script, say), T.norm(heard, say)
-    if a == b:
+    """'same', 'accent' (differs only by the cast accent's sounds) or 'differs'.
+
+    What was heard is right when it is the sent text as it stands or after `say`: the recogniser may write a name either way."""
+    a = T.norm(script, say)
+    heard_as = [T.norm(heard), T.norm(heard, say)]
+    if a in heard_as:
         return "same"
-    return "accent" if canon(a, accent) == canon(b, accent) else "differs"
+    return "accent" if any(canon(a, accent) == canon(b, accent) for b in heard_as) else "differs"
 
 
 def sentences(words):
@@ -174,12 +177,16 @@ def align(take, say, accent, backend):
         heard = json.load(f)
 
     A = [(k, x) for k, ws in rows for x in T.norm(" ".join(ws), say)]
-    B = [(t, x) for t, _, w in heard for x in T.norm(w, say)]
-    X, Y = [x for _, x in A], [x for _, x in B]
-    sm = difflib.SequenceMatcher(None, X, Y, autojunk=False)
-    at = {}
-    for i, j, n in sm.get_matching_blocks():
-        at.update({i + m: B[j + m][0] for m in range(n)})
+    X = [x for _, x in A]
+
+    def matched(B):  # sent word index -> time of the heard word it matches
+        sm = difflib.SequenceMatcher(None, X, [x for _, x in B], autojunk=False)
+        at = {}
+        for i, j, n in sm.get_matching_blocks():
+            at.update({i + m: B[j + m][0] for m in range(n)})
+        return at
+    # A heard word is read as it was written or as it is said, as in compare: keep the reading that matches more
+    at = max((matched([(t, x) for t, _, w in heard for x in T.norm(w, f)]) for f in (lambda t: t, say)), key=len)
 
     def pause_before(i0):
         hit = [i for i in range(i0, i0 + 12) if i in at]

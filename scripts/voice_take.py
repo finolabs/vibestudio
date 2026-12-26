@@ -27,6 +27,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 
 import gemini
 
@@ -78,20 +79,24 @@ def pron(path):
                     if "=" in line and not line.lstrip().startswith("#"):
                         a, b = line.rstrip("\n").split("=", 1)
                         if a.strip():
-                            pairs.append((a.strip(), b.strip()))
+                            pairs.append((nfc(a.strip()), nfc(b.strip())))
         except OSError:
             raise UsageError(f"cannot read the pronunciation file {path}") from None
 
     if not pairs:
         return lambda text: text
-    # Whole words, one pass, longest key first (stable: of equal keys the first in the file wins).
-    # An all-capital key of up to 7 letters (such as AI) matches capitals only; any other key ignores case.
-    pairs.sort(key=lambda p: -len(p[0]))
+
+    def caps(a):
+        """An all-capital key of up to 7 letters (such as AI) matches capitals only; any other key ignores case."""
+        return a.isupper() and sum(c.isalpha() for c in a) <= 7
+
+    # Whole words, one pass, longest key first; at equal length an all-capital key goes first.
+    # Of two keys that match the same way, the first in the file wins (the sort is stable).
+    pairs.sort(key=lambda p: (-len(p[0]), not caps(p[0])))
     word = r"[\w\u0300-\u036f]"  # \w, or a combining mark: Vietnamese can be in decomposed form
     alts = []
     for a, _ in pairs:
-        caps = a.isupper() and sum(c.isalpha() for c in a) <= 7
-        body = re.escape(a) if caps else "(?i:" + re.escape(a) + ")"
+        body = re.escape(a) if caps(a) else "(?i:" + re.escape(a) + ")"
         # A boundary only on a side where the key itself is a word character: "%" still matches in "50%".
         head = "(?<!" + word + ")" if re.match(word, a[0]) else ""
         tail = "(?!" + word + ")" if re.match(word, a[-1]) else ""
@@ -99,13 +104,18 @@ def pron(path):
     rx = re.compile("|".join(alts))
 
     def say(text):
-        return rx.sub(lambda m: pairs[m.lastindex - 1][1], text)
+        out, n = rx.subn(lambda m: pairs[m.lastindex - 1][1], nfc(text))
+        return out if n else text  # text no rule touches goes out as it came
     return say
 
 
+def nfc(text):
+    return unicodedata.normalize("NFC", text)
+
+
 def norm(text, say=lambda t: t):
-    """Words to compare: pronunciations applied, lower case, punctuation dropped."""
-    return re.sub(r"[^\w ]", " ", say(text).lower()).split()
+    """Words to compare: pronunciations applied, lower case, punctuation dropped; composed and decomposed alike."""
+    return re.sub(r"[^\w ]", " ", say(nfc(text)).lower()).split()
 
 
 def load_directions(path, overrides):

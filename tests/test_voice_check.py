@@ -386,5 +386,22 @@ class Step2Gemini(Checked):
         self.assertIn("--model", err)
 
 
+class HeardAsSent(unittest.TestCase):
+    def test_a_take_heard_as_sent_is_right_when_a_spoken_form_is_a_key(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = os.path.join(tmp.name, "pron.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("cat=dog\ndog=fish\n")
+        say = voice_take.pron(path)
+        self.assertEqual(voice_check.compare("cat", "dog", say, []), "same", "the script's cat is sent as dog; dog is heard")
+        self.assertEqual(voice_check.compare("cat", "cat", say, []), "same", "the recogniser writes the name as written")
+        self.assertEqual(voice_check.compare("cat", "fish", say, []), "differs", "a wrong take is still reported")
+        words = {"01": [[0.0, 1.0, "cat."]]}
+        self.assertEqual(voice_check.doubtful(words, [[0.0, 1.0, "dog."]], say, []), [])
+        todo = voice_check.doubtful(words, [[0.0, 1.0, "fish."]], say, [])
+        self.assertEqual([d["whisper"] for d in todo], ["fish."])
+
+
 if __name__ == "__main__":
     unittest.main()

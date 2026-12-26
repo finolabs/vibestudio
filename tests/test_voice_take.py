@@ -496,10 +496,30 @@ class PronRules:
         self.assertEqual(self.pron("# Tamio=Tai-mô\n", module)("Tamio"), "Tamio", "no rules: unchanged")
         self.assertEqual(module.pron(None)("Tamio"), "Tamio", "no file: unchanged")
 
+    def unicode_hold(self, module):
+        say = self.pron("cá=fish\n", module)
+        self.assertEqual(say("ca\u0301"), "fish", "a decomposed text matches a composed key")
+        self.assertEqual(self.pron("ca\u0301=fish\n", module)("cá"), "fish", "a decomposed key matches a composed text")
+        self.assertEqual(module.norm("ca\u0301", say), module.norm("cá", say), "the same words in either form")
+        self.assertEqual(module.norm("ca\u0301"), module.norm("cá"), "the same words without a rule file")
+        self.assertEqual(module.pron(None)("ca\u0301"), "ca\u0301", "no file: the bytes stay as they are")
+
+    def order_hold(self, module):
+        for rules in ("ai=one\nAI=two\n", "AI=two\nai=one\n"):
+            say = self.pron(rules, module)
+            self.assertEqual(say("AI"), "two", "at equal length an all-capital key goes before one that ignores case")
+            self.assertEqual(say("ai"), "one")
+
 
 class Pronunciation(PronRules, Base):
     def test_voice_take_pron(self):
         self.rules_hold(voice_take)
+
+    def test_voice_take_pron_unicode_forms_match(self):
+        self.unicode_hold(voice_take)
+
+    def test_voice_take_pron_equal_length_capitals_first(self):
+        self.order_hold(voice_take)
 
     def test_norm_gives_equal_words_for_script_and_heard(self):
         say = self.pron("Tamio=Tai-mô\nAI=ây ai\n")
