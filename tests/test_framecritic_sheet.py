@@ -93,6 +93,41 @@ class SheetTests(unittest.TestCase):
             self.assertEqual(len(json.load(f)["tiles"]), 1)
         self.assertFalse(any(f["rule"] in ("freeze", "duration") for f in findings))
 
+    def at(self, clip, times, name, *extra):
+        out = os.path.join(self.dir, name)
+        code, _, err = run_script("framecritic.py", "sheet", "--film", CLEAN_FILM, "--profile", PROFILE,
+                                  "--shot", "02", "--input", clip, "--out", out, "--at", times, *extra)
+        return code, out, err
+
+    def test_at_takes_the_chosen_film_times_in_the_order_given(self):
+        clip = os.path.join(self.dir, "at.mp4")
+        make_clip(clip, [("testsrc2", 5)])
+        for name, extra, clip_times in (("plain", (), [2.2, 0.0]), ("start", ("--input-start", "3"), [3.2, 1.0])):
+            with self.subTest(name):
+                code, out, err = self.at(clip, "6.2,4", name, *extra)
+                self.assertEqual(code, 0, err)
+                with open(os.path.join(out, "index.json")) as f:
+                    index = json.load(f)
+                self.assertEqual([t["film_time"] for t in index["tiles"]], [6.2, 4.0])
+                self.assertEqual([t["clip_time"] for t in index["tiles"]], clip_times)
+                self.assertEqual(sorted(index), ["aspect", "columns", "input", "input_start", "shot",
+                                                 "shot_seconds", "step_s", "still", "tiles"])
+
+    def test_at_outside_the_shot_or_the_clip_or_not_a_number_is_refused_with_one_line(self):
+        clip = os.path.join(self.dir, "at-bad.mp4")
+        make_clip(clip, [("testsrc2", 2)])  # shot 02 runs from 4 s, so the clip ends at 6 s
+        still = os.path.join(self.dir, "at.png")
+        ffmpeg("-f", "lavfi", "-i", f"testsrc2=s={SIZE}", "-frames:v", "1", still)
+        cases = [(clip, "3.9"), (clip, "100"), (clip, "7"), (clip, "5,6.5"), (clip, "5.999"), (clip, "nan"),
+                 (clip, "inf"), (clip, "two"), (clip, ""), (clip, ","), (clip, "5,"), (clip, "-1,5"), (still, "5")]
+        for n, (source, times) in enumerate(cases):
+            with self.subTest(times=times, source=os.path.basename(source)):
+                code, out, err = self.at(source, times, f"bad-{n}")
+                self.assertEqual(code, 2, err)
+                self.assertEqual(len(err.splitlines()), 1, err)
+                self.assertIn("--at", err)
+                self.assertFalse(os.path.exists(os.path.join(out, "sheet.png")))
+
     def refused(self, clip, out):
         code, _, err = run_script("framecritic.py", "sheet", "--film", CLEAN_FILM, "--profile", PROFILE,
                                   "--shot", "01", "--input", clip, "--out", out)

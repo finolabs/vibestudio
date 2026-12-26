@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Spec-compliance frame critic for one shot.
 
-  sheet   --film DIR --profile FILE --shot ID --input FILE [--input-start S] --out DIR
+  sheet   --film DIR --profile FILE --shot ID --input FILE [--input-start S] [--at T,T] --out DIR
           contact sheet with the grid overlaid, tile index, deterministic findings
   packet  --film DIR --profile FILE --shot ID --sheet-dir DIR --out DIR
           packet.md for the reviewer: shot row, SPEC, FACTS, model sheets, sheets
@@ -100,6 +100,25 @@ def grid_filter(profile, aspect, w):
     return ",".join(boxes)
 
 
+def chosen_times(text, a, b, in_start, clip_dur):
+    """The film times of --at, in the order given; each must lie in the shot [a, b) and in the clip."""
+    times = []
+    for part in text.split(","):
+        try:
+            t = float(part)
+        except ValueError:
+            raise InputError(f"--at: {part!r} is not a time in seconds") from None
+        if not math.isfinite(t):
+            raise InputError(f"--at: {part!r} is not a finite number")
+        t = round(t, 3)
+        if not a <= t < b:
+            raise InputError(f"--at: {t:g} s is outside the shot ({a:g}–{b:g} s)")
+        if not 0 <= round(t - in_start, 3) < clip_dur:
+            raise InputError(f"--at: {t:g} s is outside the clip ({in_start:g}–{in_start + clip_dur:g} s)")
+        times.append(t)
+    return times
+
+
 def cmd_sheet(args, profile):
     freeze_s = profile["freeze_s"]  # reaches an ffmpeg filter, so it must be a number, not text
     try:
@@ -117,6 +136,11 @@ def cmd_sheet(args, profile):
     still = args.input.lower().endswith(STILL_EXT) or clip_dur is None
     in_start = a if args.input_start is None else args.input_start
     aspect = pick_aspect(profile, w, h)
+    at = None
+    if args.at is not None:
+        if still:
+            raise InputError("--at needs a clip; a still has no film times")
+        at = chosen_times(args.at, a, b, in_start, clip_dur)
     vf = grid_filter(profile, aspect, w)
     tile_w = min(w, MAX_TILE_W)
     vf = f"{vf},scale={tile_w}:-2" if vf else f"scale={tile_w}:-2"
@@ -134,8 +158,7 @@ def cmd_sheet(args, profile):
             tiles.append({"tile": 1, "film_time": None, "clip_time": None})
         else:
             n = max(1, math.ceil((b - a) / step - 1e-6))
-            for k in range(n):
-                film_t = round(a + k * step, 3)
+            for film_t in at or [round(a + k * step, 3) for k in range(n)]:
                 clip_t = round(film_t - in_start, 3)
                 if clip_t < 0 or clip_t >= clip_dur:
                     continue
@@ -143,6 +166,8 @@ def cmd_sheet(args, profile):
                 ffmpeg("-ss", f"{clip_t:.3f}", *media_in(args.input), "-frames:v", "1", "-vf", vf, path)
                 if os.path.isfile(path):
                     tiles.append({"tile": len(tiles) + 1, "film_time": film_t, "clip_time": clip_t})
+                elif at:
+                    raise InputError(f"--at: the clip has no frame at {film_t:g} s")
         if not tiles:
             raise InputError("the input does not cover any part of the shot")
         cols = min(len(tiles), COLS)
@@ -500,11 +525,16 @@ def main(argv=None):
         sp.add_argument("--out", required=True)
     s.add_argument("--input", required=True)
     s.add_argument("--input-start", type=float)
+    s.add_argument("--at", help="film times in seconds, comma-separated, instead of the profile's step")
     p.add_argument("--sheet-dir", required=True)
     r = sub.add_parser("report")
     r.add_argument("--packet-dir", required=True)
     r.add_argument("--findings", required=True)
     r.add_argument("--out", required=True)
+    argv = list(sys.argv[1:] if argv is None else argv)
+    for i in range(len(argv) - 2, -1, -1):  # argparse would take "-1,5" for an option
+        if argv[i] == "--at" and not argv[i + 1].startswith("--"):
+            argv[i:i + 2] = [f"--at={argv[i + 1]}"]
     args = ap.parse_args(argv)
     try:
         if args.cmd == "report":

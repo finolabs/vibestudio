@@ -30,7 +30,7 @@ It reads `SHOTS.md` and `ASSETS.md`, and the files the profile's `script` and `t
 Write all output under one `--out` folder outside the film, for example `exports/<film>/qc/<shot>/`. Never write into the film folder.
 
 1. **Sheet.** `python3 scripts/framecritic.py sheet --film FILM_DIR --profile PROFILE --shot ID --input CLIP_OR_STILL --out OUT/sheet`
-   For a clip that holds more than this shot, add `--input-start S` (the film time at which the clip starts). This writes `sheet.png`, `sheet-360.png`, `index.json` (tile → film time) and `deterministic.json` (black first frame, frozen stretches, wrong length).
+   For a clip that holds more than this shot, add `--input-start S` (the film time at which the clip starts). To see chosen moments instead of the profile's step, add `--at 1.6,2.2`: film times in a clip, shown in the order given; a time outside the shot or the clip, or `--at` with a still, is refused. This writes `sheet.png`, `sheet-360.png`, `index.json` (tile → film time) and `deterministic.json` (black first frame, frozen stretches, wrong length).
 2. **Packet.** `python3 scripts/framecritic.py packet --film FILM_DIR --profile PROFILE --shot ID --sheet-dir OUT/sheet --out OUT/packet`
    The packet reads a model sheet only if it is an image file (PNG, JPEG, WebP or BMP) in the film's `boards/sheets/` folder; any other file named in `ASSETS.md` is reported as unresolved.
 3. **Reviewer.** Run the reviewer in a fresh context, never in the context that made the shot. On Claude Code, call the `qc-critic` agent with the absolute path of `OUT/packet/packet.md` and the round number. Elsewhere, start a fresh subagent and give it the instructions in `references/qc-critic.md` plus the packet path. Save its reply, unchanged, as `OUT/findings-rN.json`.
