@@ -107,6 +107,8 @@ Ask which one or two directions to keep. Directions kept together share one narr
 
 When the script is written, draft its lines in the film's own language and read them aloud before showing them; never translate a draft. Then read `references/slop-signs.md` and fix every sign in the script and the storyboard before the user sees them. The script rows that introduce the approved terms go into the terms table `film-qc` reads.
 
+After the script and before the storyboard, read `references/cinematography.md` and write the picture plan into `SPEC.md`: for each scene its purpose, camera, light, shadow and colour, and why anything changes. Show the user the plan with the storyboard, in their words and not in lens numbers.
+
 Done when the check exits 0 with `kept` filled and both files are written. Tell the user what comes next: the script in the chosen manner, and later the stills and samples this version does not make.
 
 ## A film to follow

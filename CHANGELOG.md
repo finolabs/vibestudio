@@ -4,6 +4,11 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ## [Unreleased]
 
+### Added
+
+- `creative-direction`: `references/cinematography.md`, how to choose camera, light, shadow, effects and colour from what a scene is for, each rule marked as measured, custom or judgement, and the picture plan in `SPEC.md`. `camera-editing` and `video-review` read it.
+- Reviewer rubric: a frame that contradicts its row in the picture plan is P1; P2 `pictureStands` reports missing contact, a subject lost in its ground, burnt areas and glows without a source.
+
 ## [0.3.0] - 2026-12-27
 
 ### Added

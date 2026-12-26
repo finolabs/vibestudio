@@ -55,6 +55,8 @@ Read them in order, as in `../creative-direction/references/reference-film.md`.
 
 Check against the goal, the platform row, and the numbered rules of `camera-editing` (reading time, holds, shot sizes, cutting). Use the style and sound catalogues (`../../data/`) to name what the film is doing and what to change it to.
 
+**Camera, light and colour.** Read `../creative-direction/references/cinematography.md`, then ask of each passage: does the picture say what the moment is for; is the thing to be read apart from its ground; does what stands on the ground touch it; does a change of angle, light or colour have a reason? A matter of taste is not a recommendation: name what the viewer misses because of it.
+
 Done when every passage chosen has been read frame by frame and every measured check has been considered.
 
 ## 4. Recommend
