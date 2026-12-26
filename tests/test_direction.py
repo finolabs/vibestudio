@@ -719,6 +719,34 @@ class Director(Base):
             with self.subTest(bad):
                 self.assertRed(dict(record(), director=bad), "shape")
 
+    def test_what_a_director_settles_may_be_shared(self):
+        look, sound, kept = record(), record(), record()
+        look["directions"][1]["look"] = "ui-look"
+        sound["directions"][1].update(manner="friend", pace="quick")
+        kept["directions"][1].update(manner="friend", look="ui-look")
+        kept["kept"] = ["a", "b"]
+        for rec, shared in ((look, "the same look"), (sound, "the same manner, music and pace"),
+                            (kept, "the same look")):
+            with self.subTest(shared=shared, kept=rec["kept"]):
+                self.assertRed(rec, "alternatives")
+                code, res = self.check(dict(rec, director=dict(DIRECTOR)))
+                self.assertEqual((code, res["problems"]), (0, []))
+                notes = [n for n in res["notes"] if n.startswith("alternatives: a b: ")]
+                self.assertEqual(len(notes), 1, res["notes"])
+                self.assertIn(shared, notes[0])
+                self.assertIn("a rule of the director must be the reason", notes[0])
+                self.assertIn("alternatives", self.rules(dict(rec, director={"name": "robot"})))
+
+    def test_a_director_does_not_excuse_the_other_alternatives_rules(self):
+        few, many, kept = record(), record(), record()
+        del few["directions"][1]
+        many["directions"] += [direction("c", "paper-look", "friend", "song", "calm"),
+                               direction("d", "ui-look", "teacher", "song", "quick")]
+        none = dict(record(), directions=[])
+        kept["kept"] = ["a", "b"]
+        for rec in (few, many, none, kept):
+            self.assertIn("alternatives", self.rules(dict(rec, director=dict(DIRECTOR))))
+
     def test_show_prints_the_director(self):
         out = self.shown(from_director(dict(record(), director=dict(DIRECTOR))))
         self.assertIn("Director: robot, version 1", out)

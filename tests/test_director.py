@@ -209,6 +209,15 @@ class Check(Base):
                                 "Work": row(rid="W1", uses="element:boat", strength="fixed")})
                 self.assertNote("described-only", "D1")
 
+    def test_an_element_with_only_its_card_is_described_only(self):
+        self.good()
+        os.remove(os.path.join(self.root, "elements/boat/right.png"))
+        self.put("elements/boat/card.md", card(pictures="None yet"))
+        self.put("elements/boat/.DS_Store")
+        self.assertNote("described-only", "elements/boat")
+        self.put("elements/boat/boat.svg")
+        self.assertNotIn("described-only", [n["rule"] for n in self.check()[1]["notes"]])
+
     def test_telling_and_work_need_nothing_in_uses(self):
         self.good(rows={"Telling": row(strength="fixed"), "Work": row(rid="W1", uses="element:boat", strength="fixed")})
         self.assertEqual(self.check(), (0, {"problems": [], "notes": []}))

@@ -606,6 +606,13 @@ class Checker:
                 self.add("reasons", did, "write the trade-off: what this direction gives up")
 
     # -- alternatives
+    def alike(self, pair, what, fix):
+        """Two directions alike: a director may have settled it, so with one this is only a note."""
+        if director_of(self.rec):
+            self.notes.append(f"alternatives: {pair}: {what}; a rule of the director must be the reason")
+        else:
+            self.add("alternatives", pair, f"{what}; {fix}")
+
     def alternatives(self):
         dirs = self.directions()
         kept = [k for k in l_(self.rec.get("kept")) if isinstance(k, str)]
@@ -615,7 +622,7 @@ class Checker:
                 for b in ks[i + 1:]:
                     pair = f"{a.get('id')} {b.get('id')}"
                     if a.get("look") == b.get("look"):
-                        self.add("alternatives", pair, "the kept directions have the same look; keep only one")
+                        self.alike(pair, "the kept directions have the same look", "keep only one")
                     if a.get("manner") != b.get("manner"):
                         self.add("alternatives", pair, "the kept directions have different narration manners; "
                                  "give them the same manner so the comparison is fair")
@@ -631,11 +638,11 @@ class Checker:
             for b in props[i + 1:]:
                 pair = f"{a.get('id')} {b.get('id')}"
                 if a.get("look") == b.get("look"):
-                    self.add("alternatives", pair, "the proposals have the same look; change the look of one")
+                    self.alike(pair, "the proposals have the same look", "change the look of one")
                 if json.dumps([a.get(k) for k in ("manner", "music", "pace")], sort_keys=True) == \
                         json.dumps([b.get(k) for k in ("manner", "music", "pace")], sort_keys=True):
-                    self.add("alternatives", pair, "the proposals have the same manner, music and pace; "
-                             "change at least one of them")
+                    self.alike(pair, "the proposals have the same manner, music and pace",
+                               "change at least one of them")
 
     # -- reference
     def reference(self):

@@ -213,6 +213,9 @@ class Director:
             self.check_director(text, elements, tokens)
         for eid, card in elements.items():
             if card:
+                folder = os.path.join(self.root, "elements", eid)
+                if [f for f in os.listdir(folder) if not f.startswith(".")] == ["card.md"]:
+                    self.note("described-only", f"elements/{eid}", f"the element '{eid}' holds only its card")
                 self.check_card(f"elements/{eid}", card, elements, tokens)
 
     def check_director(self, text, elements, tokens):
