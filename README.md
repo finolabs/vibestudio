@@ -9,7 +9,7 @@ A plugin for making narrated, code-rendered films with Claude Code, Codex or Ant
 [![Codex](https://img.shields.io/badge/Codex-supported-blue)](#codex)
 [![Antigravity](https://img.shields.io/badge/Antigravity-supported-blue)](#antigravity)
 
-Status: 0.1.3. The [table below](#what-was-proven-and-what-was-not) says what it was tried on.
+Status: 0.2.0. The [table below](#what-was-proven-and-what-was-not) says what it was tried on.
 
 ## What you get
 

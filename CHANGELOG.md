@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
 ### Added
 
 - `shotlint.py`: an optional `terms` block in the profile names a table that pairs each invented name with its standard term and the script row that introduces it. P1 `terms` reports an empty term or row, a script row that does not exist, and a narration that does not say the term. The example profile carries the block, so a film linted with it and without a `TERMS.md` gets one P2 note.
