@@ -125,6 +125,36 @@ class Check(Base):
                 self.good(rows={"Design": bad})
                 self.assertIn("rule", {p["rule"] for p in self.check()[1]["problems"]})
 
+    def test_a_rule_outside_a_rules_table_is_reported(self):
+        other = "| Id | Rule |\n|---|---|\n| D9 | The robot never runs |\n| D10 | It waits |\n"
+        for bad in ("- The robot never runs\n", "The robot never runs\n", "### Never\n", other):
+            with self.subTest(bad):
+                self.good(rows={"Design": row(uses="element:boat") + "\n" + bad})
+                self.assertEqual(self.assertRed("rule", 1)[0]["where"], "Design")
+        self.assertIn("| Id | Rule |", self.check()[1]["problems"][0]["message"])
+        self.assertIn("check reports", self.run_cmd("show", "robot")[1])
+
+    def test_another_heading_or_a_line_before_the_first_section_is_reported(self):
+        for extra in ("## Never\n\n- The robot runs\n- It waits\n", "# Never\n\nThe robot runs\n"):
+            with self.subTest(extra):
+                self.good()
+                with open(os.path.join(self.root, "director.md"), "a") as f:
+                    f.write("\n" + extra)
+                self.assertRed("rule", 1)
+        for made in ("Made from: a film\n- The robot never runs", "Made from: a film\n## Notes\nx"):
+            with self.subTest(made):
+                self.good(made=made)
+                self.assertRed("rule", 1)
+
+    def test_comments_empty_headings_and_the_examples_pass(self):
+        self.good(made="<!-- - not a rule -->\nMade from: a film\n<!--\n## Never\nx\n-->\n## Later",
+                  rows={"Design": row(uses="element:boat") + "<!-- a note -->\n" + row(rid="D2") + "\n<!--\nx\n-->\n"})
+        self.assertEqual(self.check()[1]["problems"], [])
+        with open(os.path.join(PLUGIN, "skills", "director", "references", "format.md")) as f:
+            example = f.read().split("```markdown\n")[1].split("```")[0]
+        self.put("director.md", example.replace("Director: example", "Director: robot"))
+        self.assertNotIn("rule", {p["rule"] for p in self.check()[1]["problems"]})
+
     def test_unapproved(self):
         self.good(rows={"Telling": row(strength="fixed", status="observed")})
         self.assertRed("unapproved", 1)

@@ -37,6 +37,8 @@ NAMED = re.compile(r"\b(element|token|reference):([\w./~-]+)")
 LINK = re.compile(r"\]\(\s*(<[^>\n]*>|[^)\s]+)(?:\s+\"[^\"\n]*\")?\s*\)|^[ \t]*\[[^\]\n]+\]:[ \t]*(<[^>\n]*>|\S+)[ \t]*$", re.M)
 CODE = re.compile(r"^(```|~~~).*?^\1|`[^`\n]*`", re.M | re.S)
 FENCE = re.compile(r"^(```|~~~).*?^\1", re.M | re.S)
+COMMENT = re.compile(r"^[ \t]*<!--(?:(?!-->).)*-->[ \t]*(?:\n|\Z)|<!--.*?-->", re.M | re.S)  # whole lines first
+HEAD_LINE = ("# Director:", "Version:", "Made from:")
 SKELETON = "# Director: {name}\n\nVersion: 1\nMade from: nothing yet\n" + "".join(
     f"\n## {s}\n\n| {' | '.join(COLUMNS)} |\n|{'---|' * len(COLUMNS)}\n" for s in SECTIONS)
 OUTSIDE = object()  # what read() returns for a file it will not open
@@ -65,27 +67,43 @@ def fail_walk(exc):
 
 def parse(text):
     """director.md: (title name, version, made from, {section: rules or None}, [(section, unread line)])."""
+    text = COMMENT.sub("", text)
     head = re.split(r"^## ", text, maxsplit=1, flags=re.M)[0]
 
     def field(pattern):
         m = re.search(pattern, head, re.M)
         return m.group(1).strip() if m else None
 
-    rules, unread = {s: None for s in SECTIONS}, []
-    for part in filmdocs.sections(text):
-        title = part["title"]
-        if part["level"] != 2 or title not in SECTIONS:
-            continue
-        covered = set()
-        for table in filmdocs.tables(part["text"]):
-            covered |= set(range(table["line"], table["line"] + 2 + len(table["rows"]) + len(table["errors"])))
-            if [h.lower() for h in table["headers"]] != [c.lower() for c in COLUMNS]:
-                continue
-            rules[title] = (rules[title] or []) + [dict(zip(COLUMNS, (row[h] for h in table["headers"])))
-                                                   for row in table["rows"]]
-            unread += [(title, e["message"]) for e in table["errors"]]
-        unread += [(title, f"the line '{line.strip()}' is outside a table") for n, line in
-                   enumerate(part["text"].splitlines(), 1) if line.strip().startswith("|") and n not in covered]
+    def lost(where, line):
+        unread.append((where, f"not a row of a rules table: '{line.strip()[:60]}'"))
+
+    rules, unread, started = {s: None for s in SECTIONS}, [], False
+    for block in re.split(r"^(?=#{1,2}[ \t])", text, flags=re.M):
+        first, _, body = block.partition("\n")
+        heading = filmdocs.HEADING.match(first)
+        level, title = (len(heading.group(1)), heading.group(2)) if heading else (0, "")
+        started = started or level == 2
+        if level == 2 and title in SECTIONS:
+            covered = set()
+            for table in filmdocs.tables(body):
+                span = range(table["line"], table["line"] + 2 + len(table["rows"]) + len(table["errors"]))
+                covered.update(span)
+                if [h.lower() for h in table["headers"]] != [c.lower() for c in COLUMNS]:
+                    lost(title, body.splitlines()[table["line"] - 1])
+                    continue
+                rules[title] = (rules[title] or []) + [dict(zip(COLUMNS, (row[h] for h in table["headers"])))
+                                                       for row in table["rows"]]
+                unread += [(title, e["message"]) for e in table["errors"]]
+            for n, line in enumerate(body.splitlines(), 1):
+                if line.strip() and n not in covered:
+                    lost(title, line)
+        elif started and level:
+            if level == 1 or body.strip():
+                lost(title, first)
+        else:
+            for line in block.splitlines():
+                if line.strip() and not line.startswith(HEAD_LINE):
+                    lost("director.md", line)
     return (field(r"^# Director:[ \t]*(.*)$"), field(r"^Version:[ \t]*([1-9]\d*)[ \t]*$"),
             field(r"^Made from:[ \t]*(\S.*)$"), rules, unread)
 
