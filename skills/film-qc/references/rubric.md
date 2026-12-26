@@ -5,8 +5,8 @@ The reviewer checks one rendered shot (or a still) against the documents the own
 ## Severity
 
 - **P0: breaks an approved source.** The shot contradicts SPEC, a BANNED item, a FACTS row, a model sheet or the approved grid (the lime safe zone or the yellow caption band). It blocks hand-off to the owner. A P0 needs a proposed `fix`.
-- **P1: breaks a measurable rule.** A rulebook rule with a number is broken (for example a hold shorter than the reading time, text below the minimum size, a shot size that differs from the shot row), or the shot row is not honoured in a way that SPEC does not cover.
-- **P2: advice or taste.** Something could read better; content inside the magenta warning band but outside its stricter limits; a rulebook rule without a number.
+- **P1: breaks a measurable rule.** A rulebook rule with a number is broken (for example a hold shorter than the reading time, text below the minimum size, a shot size that differs from the shot row), or the shot row is not honoured in a way that SPEC does not cover. `I41` is the one rule without a number that is P1.
+- **P2: advice or taste.** Something could read better; content inside the magenta warning band but outside its stricter limits; a rulebook rule without a number, except `I41` (P1: text cut off or covered can be checked in the frame itself).
 
 When in doubt between two levels, choose the lower one and say why in `evidence`.
 
