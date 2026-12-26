@@ -4,6 +4,15 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ## [Unreleased]
 
+### Added
+
+- `creative-direction`: `references/slop-signs.md`, ten signs of filler to fix before the script and the storyboard are shown, with one test for every text on screen.
+- Reviewer rubric: P1 `textEarnsPlace` reports a text that explains or excuses the picture, and disclaimer blocks.
+
+### Changed
+
+- `creative-direction`: a placeholder label is for drafts only; a finished film has none.
+
 ## [0.2.0] - 2026-12-26
 
 ### Added

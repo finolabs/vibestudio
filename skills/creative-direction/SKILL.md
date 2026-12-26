@@ -42,7 +42,7 @@ When the film teaches something and gives it an invented name, list each name wi
 
 Ask yourself one question about the example story: would this audience recognise it as their own week? If not, tell the user before you talk about style.
 
-**Product screens come from captures.** For a product that exists, ask for captures, or make them when you have access. A look that redraws the interface follows a named capture: it may leave things out and adds nothing. With no capture, or for a product that does not exist yet, the screen is a placeholder with a visible label.
+**Product screens come from captures.** For a product that exists, ask for captures, or make them when you have access. A look that redraws the interface follows a named capture: it may leave things out and adds nothing. With no capture, or for a product that does not exist yet, the screen is a placeholder with a visible label. The label is for drafts only: in the finished film each placeholder has become a capture, or an invented screen that claims no real product.
 
 Done when every item, turn and speaker is in the record and every `ui` item has its capture or its placeholder mark.
 
@@ -103,7 +103,7 @@ Ask which one or two directions to keep. Directions kept together share one narr
 2. `BRIEF.md`: goal, audience, the one thing to remember, deliverables and sources, in the project's template when it has one.
 3. One row in `DECISIONS.md` for the direction and one for the narration manner, each with its reason and the user's words.
 
-When the script is written, draft its lines in the film's own language and read them aloud before showing them; never translate a draft. The script rows that introduce the approved terms go into the terms table `film-qc` reads.
+When the script is written, draft its lines in the film's own language and read them aloud before showing them; never translate a draft. Then read `references/slop-signs.md` and fix every sign in the script and the storyboard before the user sees them. The script rows that introduce the approved terms go into the terms table `film-qc` reads.
 
 Done when the check exits 0 with `kept` filled and both files are written. Tell the user what comes next: the script in the chosen manner, and later the stills and samples this version does not make.
 
