@@ -6,11 +6,14 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ### Added
 
+- `director`, a new skill, and `scripts/director.py`: declare, check, use and update a director, the user's own folder of film rules, reusable elements, design tokens and approved references. It stays on the user's machine, in `~/.vibestudio/directors/`; the plugin contains none.
+- `direction.json`: an optional `director` (name and version), and `director.<rule id>` as a source.
 - `creative-direction`: `references/slop-signs.md`, ten signs of filler to fix before the script and the storyboard are shown, with one test for every text on screen.
 - Reviewer rubric: P1 `textEarnsPlace` reports a text that explains or excuses the picture, and disclaimer blocks.
 
 ### Changed
 
+- `creative-direction`, `voice`, `camera-editing` and `film-qc` read the film's director when it has one. Without one they work as before.
 - `creative-direction`: a placeholder label is for drafts only; a finished film has none.
 
 ## [0.2.0] - 2026-12-26

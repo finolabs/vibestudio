@@ -52,6 +52,10 @@ For every shot in both builds, `compare` prints its shift and one verdict: `same
 
 It proves one frame per shot, at the shot's middle, and the timing the cue files declare. It does not see the motion between frames, the sound, a change of colour alone, or a cue file that does not match its own film. A person still watches every shot that is not `same`, listens to the mix where cues moved, and checks the joins between shots.
 
+## A film with a director
+
+When the film has a director (the `director` skill), its elements are model sheets too: copy each used element's reference picture into the film's `boards/sheets/` and name it in `ASSETS.md`, so that the reviewer compares the frame with it. Run the checks the element's card names, after saying which file you run. A shot that redraws an element instead of using it is P0 `model-sheet`.
+
 ## The loop
 
 - A P0 blocks hand-off to the owner. Fix the shot, render it again, and repeat steps 1–4 with the next round number.

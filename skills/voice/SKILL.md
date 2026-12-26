@@ -32,6 +32,8 @@ After reading and checking it holds `full.mp3`, `usage.json`, `heard.json`, `cha
 
 Ask the user for the voice, accent, gender and tone, and the direction per chapter, if the film's voice notes (its voice board) do not already settle them. Offer choices from what you read; "you decide" is still the user's answer and goes on the voice board as assumed. There is no default for any of them.
 
+When the film has a director (the `director` skill), its approved voice elements are settled: use the provider voice, model, direction, pace and pronunciation file their cards give, and cast only the speakers they do not cover. A paid read still needs its own yes.
+
 ## 2. Sample on the free key
 
 Read one line that shows the chapter's emotional extreme, on the free key:

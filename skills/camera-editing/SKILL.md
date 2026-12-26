@@ -20,7 +20,7 @@ Read the whole rulebook once before the first of these steps in a film, then ret
 
 ## How to apply it
 
-1. Take project values from the project's profile: its approved layout grid, caption limits, banned camera terms and shot-size words. The profile's grid is the rule for every frame; the rulebook's stricter vertical band is a P2 warning only.
+1. Take project values from the project's profile: its approved layout grid, caption limits, banned camera terms and shot-size words. The profile's grid is the rule for every frame; the rulebook's stricter vertical band is a P2 warning only. When the film has a director (the `director` skill), read its `Camera` rules too: its fixed rules come before this rulebook's advice, and where one breaks a P0 or P1 here, write the director's rule id as the reason.
 2. For each shot in the shot list, record what the rulebook checks: shot size, angle, the move and its motive, screen direction (and the isometric azimuth if the scene uses one), duration, on-screen text, and any transition.
 3. Cite rules by id (for example `A3`, `F28`) when you explain a choice or a deviation. A deliberate break of a rule is written into the shot list with its reason.
 4. Grade each problem with the rulebook's severity: P0 blocks hand-off, P1 is a measurable rule broken, P2 is advice.
@@ -31,4 +31,4 @@ The step is done when every shot row carries the fields in step 2 and every P0 a
 
 - The `film-qc` scripts measure these rules: `A1` (a shot size is named), `A3`, `B5`–`B8` (a declared direction or azimuth), `F28`, `F29` and `J38` in the shot list, and `J39` (a black first frame) in the render. Run them rather than re-checking those numbers by eye.
 - The other rules marked `shotlint` or `framecritic` in the rulebook have no script yet: check them yourself on the shot list, and `film-qc`'s reviewer can cite them on the frames.
-- `human` rules (emotion and story priority, cutting on the blink, whether a break or smash cut is earned, eye-trace flow, hook quality, pacing feel) are judged by the Director and the owner. Flag the shots where you made such a call so they can review it.
+- `human` rules (emotion and story priority, cutting on the blink, whether a break or smash cut is earned, eye-trace flow, hook quality, pacing feel) are judged by you and the owner. Flag the shots where you made such a call so they can review it.

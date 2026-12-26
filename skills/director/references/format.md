@@ -43,7 +43,7 @@ The six sections, with these headings: `Telling`, `Design`, `Camera`, `Sound`, `
 - **Uses.** What carries the rule: `element:<id>`, `token:<group>.<name>`, `reference:<file>`, or `-`. Several are separated by commas.
 - **Source.** Who or what says it, and the date.
 
-`Version` is a whole number. It goes up by one each time the owner approves a change.
+`new` writes `Version: 1` and `Made from: nothing yet`; replace the second when you write the first rule. `Version` is a whole number from 1. It goes up by one each time the owner approves a change.
 
 ## `tokens.json`
 
@@ -63,7 +63,7 @@ One card for each element, with these headings:
 - `Allowed`: what may change, with its range.
 - `How to use`: the steps, starting from the file to copy.
 - `Never`: what is forbidden.
-- `Right and wrong`: pictures or sounds side by side, linked from the card. `None yet` until there are some.
+- `Right and wrong`: pictures or sounds side by side, as Markdown links, so that `check` can find a missing one; a file name in backticks is not checked. `None yet` until there are some.
 
 ## What `check` reports
 
@@ -86,4 +86,4 @@ One card for each element, with these headings:
 | `pictures` | note | A card has no right and wrong yet |
 | `runs` | note | The files in the folder that are programs, by name |
 
-The script reads and lists; it never runs anything it finds.
+A program is known by its file ending or its execute permission. The script reads and lists; it never runs anything it finds.

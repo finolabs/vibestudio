@@ -1,6 +1,6 @@
 {
   "name": "vibestudio",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Make narrated, code-rendered films with agents: creative direction in words, narration, shot-list and frame checks, build compare, delivery check, video review.",
   "author": {
     "name": "FINOLABS",
@@ -24,7 +24,7 @@
     "displayName": "Vibestudio",
     "shortDescription": "Narrated films, made and checked",
     "developerName": "FINOLABS",
-    "longDescription": "Five skills for narrated, code-rendered films: propose a creative direction in words, read the narration into a checked take, apply camera and editing rules, check shot lists, rendered shots, rebuilt films and the finished file, and review a finished video. The film checks never write to the film folder.",
+    "longDescription": "Six skills for narrated, code-rendered films: propose a creative direction in words, read the narration into a checked take, apply camera and editing rules, check shot lists, rendered shots, rebuilt films and the finished file, review a finished video; keep a director's rules, elements and references for the next film. The film checks never write to the film folder.",
     "category": "Productivity",
     "capabilities": [],
     "defaultPrompt": [

@@ -9,7 +9,7 @@ A plugin for making narrated, code-rendered films with Claude Code, Codex or Ant
 [![Codex](https://img.shields.io/badge/Codex-supported-blue)](#codex)
 [![Antigravity](https://img.shields.io/badge/Antigravity-supported-blue)](#antigravity)
 
-Status: 0.2.0. The [table below](#what-was-proven-and-what-was-not) says what it was tried on.
+Status: 0.3.0. The [table below](#what-was-proven-and-what-was-not) says what it was tried on.
 
 ## What you get
 
@@ -21,6 +21,7 @@ Status: 0.2.0. The [table below](#what-was-proven-and-what-was-not) says what it
   - each rendered shot: a contact sheet with the layout grid, black first frames, frozen stretches and wrong lengths, then a fresh reviewer that compares the frames with the film's own documents (`framecritic.py`, the `qc-critic` agent);
   - two builds of one film, shot by shot: same, retimed or picture changed. It compares one frame per shot, by brightness and not by colour (`buildcompare.py`);
   - the finished file against your delivery targets: codecs, frame size, faststart, length, loudness, true peak (`delivery.py`).
+- **`director`** keeps what you settled about your films, as rules, reusable elements, design tokens and approved references, in a folder on your own machine, so that the next film starts from it. The plugin contains no director; it helps you declare one from a finished film, an interview or a reference film.
 - **`video-review`** audits a finished video for its goal and platform and gives a short ranked list of changes, each with a time, evidence and the cheapest fix. After you choose, it applies cuts, a subtitle track, music and loudness to a copy.
 
 ## Install at a glance
@@ -59,6 +60,7 @@ See [Install](#install) for how to check the install.
 | `film-qc`: rendered shot | One storyboard still, reviewed once | The reviewer on a moving shot |
 | `film-qc`: build compare | The right verdict on all 20 shots of two builds of a real film, with cue files written by hand | A build that writes its own cue file, a sound mix that reads it, cues inside a shot |
 | `film-qc`: delivery | Six exports from real films, with the same verdicts as the check it replaces | Files with several sound tracks: it measures the first one |
+| `director` | No: only invented directors, in tests | A director declared from a finished film, and a film made under it |
 | `video-review` | Three real films. It missed more than half of the known problems on one and invented one on another | The fixes made after that trial |
 
 `scripts/audition.py` (voice candidates side by side) and `scripts/voices.py` (a snapshot of the provider's voice list) are tested, but no skill uses them yet, and `voices.py` has not met a real answer from the provider.
@@ -85,7 +87,7 @@ See [Install](#install) for how to check the install.
 4. Verify the installation appears in the list. Check the skills in the installed folder and run `python3 skills/film-qc/scripts/shotlint.py --help` from that folder.
 5. Tell the user which profile file the checks will use and give them the first prompt from [Start here](#start-here).
 
-Done when the host lists Vibestudio, the installed folder contains all five skills, and the shot-list help command runs. On Claude Code and Antigravity also check for the `qc-critic` agent.
+Done when the host lists Vibestudio, the installed folder contains all six skills, and the shot-list help command runs. On Claude Code and Antigravity also check for the `qc-critic` agent.
 
 ## Skills
 
@@ -94,6 +96,7 @@ Done when the host lists Vibestudio, the installed folder contains all five skil
 | `camera-editing` | Plan a shot list or storyboard, choose camera moves, or review pacing. |
 | `creative-direction` | Propose looks, motion, sound and narration that serve a film's goal. |
 | `film-qc` | Check the shot list, a rendered shot, two builds or a finished file. |
+| `director` | Declare, check, use and update your own folder of film rules, elements and references. |
 | `video-review` | Review a finished video for its goal and platform, then apply selected fixes to a copy. |
 | `voice` | Record or check a narrated take, or replace one sentence. |
 
@@ -167,7 +170,7 @@ On a free key the provider may use what you send to improve its products. The sc
 
 The agent itself is a model: what it reads (your documents, contact sheets, frames, the review packet) goes to the model provider of the host you run it in. `film-qc` is for films, profiles and sheet folders you made yourself or got from someone you trust. It refuses a render that is a link, or lies behind one in the film folder, and a film document that is a link, passes through one, or resolves outside the film folder; a linked model sheet is left out. `video-review` asks before it sends a film's frames or sound to any other service.
 
-The checks never write to the film they read. `voice` writes into the take folder and the billing file you name; the other scripts write only where you point them. A take folder, a take's file, an output folder or file of the frame critic, and an audition's `measure.json` are refused when they are symbolic links; so is a folder below the output when an audition reads samples.
+The checks never write to the film they read. `voice` writes into the take folder and the billing file you name; the other scripts write only where you point them. A take folder, a take's file, an output folder or file of the frame critic, and an audition's `measure.json` are refused when they are symbolic links; so is a folder below the output when an audition reads samples. `director.py` writes only the `director.md` of a new director, under `~/.vibestudio/directors/` or the folder you name, and never runs a file it finds there.
 
 For local storage, provider use and how to avoid Gemini calls, see [Privacy](PRIVACY.md).
 
