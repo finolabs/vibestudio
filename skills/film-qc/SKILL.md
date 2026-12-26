@@ -54,7 +54,7 @@ It proves one frame per shot, at the shot's middle, and the timing the cue files
 
 ## A film with a director
 
-When the film has a director (the `director` skill), its elements are model sheets too: copy each used element's reference picture into the film's `boards/sheets/` and name it in `ASSETS.md`, so that the reviewer compares the frame with it. Run the checks the element's card names, after saying which file you run. A shot that redraws an element instead of using it is P0 `model-sheet`.
+When the film has a director (the `director` skill), each element that is seen is a model sheet too: copy its reference picture into the film's `boards/sheets/` and name it in `ASSETS.md`, so that the reviewer compares the frame with it. When its card has no picture yet, say so in the report. A voice or a sound is compared with its reference by ear, and the user is the judge. Run the checks the element's card names, after saying which file you run. A shot that redraws an element instead of using it is P0 `model-sheet`.
 
 ## The loop
 

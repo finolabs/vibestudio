@@ -43,6 +43,8 @@ The six sections, with these headings: `Telling`, `Design`, `Camera`, `Sound`, `
 - **Uses.** What carries the rule: `element:<id>`, `token:<group>.<name>`, `reference:<file>`, or `-`. Several are separated by commas.
 - **Source.** Who or what says it, and the date.
 
+Rules stand only in these tables. A note about a rule belongs in its row or on an element's card.
+
 `new` writes `Version: 1` and `Made from: nothing yet`; replace the second when you write the first rule. `Version` is a whole number from 1. It goes up by one each time the owner approves a change.
 
 ## `tokens.json`
@@ -73,7 +75,7 @@ One card for each element, with these headings:
 |---|---|---|
 | `shape` | problem | The title does not name the folder, or `Version` or `Made from` is missing |
 | `section` | problem | One of the six headings, or its table, is missing |
-| `rule` | problem | A rule has no id, text or source, an id is used twice, or its strength or status is not one of the words above |
+| `rule` | problem | A rule has no id, text or source, an id is used twice, or its strength or status is not one of the words above; or something in `director.md` is not a row of a rules table, so that no rule is lost |
 | `unapproved` | problem | A `fixed` rule is not `approved` |
 | `missing` | problem | `Uses` or a card names an element, token or file that is not there |
 | `card` | problem | An element has no `card.md`, or the card lacks a heading |

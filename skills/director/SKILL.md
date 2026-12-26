@@ -58,8 +58,8 @@ Done when `check` exits 0, the user has approved every fixed rule and has recogn
 ## Use one
 
 1. When the user names a director, or the project's instructions do, run `check NAME` and `show NAME`. With a problem in it, tell the user before you go on. With several directors and none named, ask.
-2. Write its name and version into the film's `direction.json` and `SPEC.md`. The film keeps that version until the user moves it.
-3. Copy the elements the film uses into the film and import them. Do not redraw them, and do not edit the director's own files. A change a film needs stays in the film, inside what the card allows.
+2. Copy the director's whole folder into the film, to `FILM/.vibestudio/directors/NAME/`, and write its name and version into `direction.json` and `SPEC.md`. From then on this film reads its own copy: pass `--home FILM/.vibestudio` to `director.py`. So a later change to the director does not reach a film that is under way. When the user's own director has a higher version, say so and let the user choose; to move the film, replace its copy and both version numbers. When the film's repository is public, ask before the copy goes in.
+3. Use the elements from that copy. Do not redraw them. A change the film needs stays in the film, inside what the card allows. Importing or loading an element runs it, so name the file first, as said above.
 4. Rank when they disagree: what the user says for this film, the director's `fixed` rules, the film's SPEC, the director's `default` rules, a skill's general advice. A film that breaks a `default` writes the reason in its decisions. When the user asks for something a `fixed` rule forbids, do it, name the rule, and ask whether the rule should change.
 5. An `example` informs; it never limits.
 
