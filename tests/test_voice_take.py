@@ -470,14 +470,14 @@ class PronRules:
         return module.pron(path)
 
     def rules_hold(self, module):
-        say = self.pron("Tamio=Tai-mô\nAI=ây ai\n", module)
-        self.assertEqual(say("Tamio"), "Tai-mô")
+        say = self.pron("Nonceword=Tai-mô\nAI=ây ai\n", module)
+        self.assertEqual(say("Nonceword"), "Tai-mô")
         self.assertEqual(say("Hai mươi"), "Hai mươi")
         self.assertEqual(say("ai cũng hiểu"), "ai cũng hiểu")
         self.assertEqual(say("AI"), "ây ai")
-        self.assertEqual(say("Tamiox"), "Tamiox", "whole words only")
-        say = self.pron("AI=ây ai\nTamio=Tai-mô\n", module)
-        self.assertEqual(say("Tamio"), "Tai-mô", "file order does not matter")
+        self.assertEqual(say("Noncewordx"), "Noncewordx", "whole words only")
+        say = self.pron("AI=ây ai\nNonceword=Tai-mô\n", module)
+        self.assertEqual(say("Nonceword"), "Tai-mô", "file order does not matter")
         self.assertEqual(say("Hai mươi"), "Hai mươi")
         self.assertEqual(say("ai cũng hiểu"), "ai cũng hiểu")
         self.assertEqual(say("AI"), "ây ai")
@@ -485,16 +485,16 @@ class PronRules:
         self.assertEqual(self.pron("Hai=A\nHai mươi=B\n", module)("Hai mươi"), "B", "longest key first")
         self.assertEqual(self.pron("Hai=A\nHai mươi=B\n", module)("Hai"), "A")
         self.assertEqual(self.pron("Hai=A\nHai=B\n", module)("Hai"), "A", "of two equal keys the first wins")
-        say = self.pron("TAMIOWORKS=Ta mi uốc\nlumidesk=lu mi desk\n", module)
-        self.assertEqual(say("tamioworks"), "Ta mi uốc", "a key longer than 7 letters ignores case")
-        self.assertEqual(say("Lumidesk"), "lu mi desk", "a lower-case key ignores case")
+        say = self.pron("NONCEWORDLONG=non ce uốc\ntestonlyword=test only word\n", module)
+        self.assertEqual(say("noncewordlong"), "non ce uốc", "a key longer than 7 letters ignores case")
+        self.assertEqual(say("Testonlyword"), "test only word", "a lower-case key ignores case")
         self.assertEqual(self.pron("ai=ây ai\n", module)("ai\u0301"), "ai\u0301", "a combining mark is a word character")
-        self.assertEqual(self.pron("Tamio=Tai\\1-mô\n", module)("Tamio"), "Tai\\1-mô", "said text is literal")
-        self.assertEqual(self.pron("=x\nTamio=Tai-mô\n", module)("Tamio"), "Tai-mô", "an empty key is skipped")
+        self.assertEqual(self.pron("Nonceword=Tai\\1-mô\n", module)("Nonceword"), "Tai\\1-mô", "said text is literal")
+        self.assertEqual(self.pron("=x\nNonceword=Tai-mô\n", module)("Nonceword"), "Tai-mô", "an empty key is skipped")
         self.assertEqual(self.pron("%=phần trăm\n", module)("giảm 50% rồi"), "giảm 50phần trăm rồi", "a key that is a symbol matches next to a digit")
         self.assertEqual(self.pron(".com=dot com\n", module)("example.com"), "exampledot com", "a key that starts with a symbol matches after a word")
-        self.assertEqual(self.pron("# Tamio=Tai-mô\n", module)("Tamio"), "Tamio", "no rules: unchanged")
-        self.assertEqual(module.pron(None)("Tamio"), "Tamio", "no file: unchanged")
+        self.assertEqual(self.pron("# Nonceword=Tai-mô\n", module)("Nonceword"), "Nonceword", "no rules: unchanged")
+        self.assertEqual(module.pron(None)("Nonceword"), "Nonceword", "no file: unchanged")
 
     def unicode_hold(self, module):
         say = self.pron("cá=fish\n", module)
@@ -522,8 +522,8 @@ class Pronunciation(PronRules, Base):
         self.order_hold(voice_take)
 
     def test_norm_gives_equal_words_for_script_and_heard(self):
-        say = self.pron("Tamio=Tai-mô\nAI=ây ai\n")
-        self.assertEqual(voice_take.norm("Tamio, AI cũng hiểu.", say),
+        say = self.pron("Nonceword=Tai-mô\nAI=ây ai\n")
+        self.assertEqual(voice_take.norm("Nonceword, AI cũng hiểu.", say),
                          voice_take.norm("Tai-mô ây ai cũng hiểu", say))
 
 

@@ -232,7 +232,10 @@ def model_sheet(root, path):
             or filmdocs.linked_in_film(root, sheets):
         return None
     real = os.path.realpath(path)
-    if not filmdocs.inside(sheets, real) or not is_picture(real):
+    try:
+        if not filmdocs.inside(sheets, real) or not is_picture(real):
+            return None
+    except OSError:  # an unreadable sheet is unresolved; it does not stop the packet
         return None
     return real
 

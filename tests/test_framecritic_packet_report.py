@@ -321,6 +321,16 @@ class ModelSheetRule(unittest.TestCase):
         self.picture = picture(os.path.join(self.sheets, "01-hero.png"))
         self.elsewhere = picture(os.path.join(self.film, "boards", "02.png"))
 
+    def test_an_unreadable_sheet_is_unresolved_and_the_others_are_still_listed(self):
+        locked = picture(os.path.join(self.sheets, "01-locked.png"))
+        os.chmod(locked, 0)
+        self.addCleanup(os.chmod, locked, 0o600)
+        if os.access(locked, os.R_OK):
+            self.skipTest("this user can read a file with no permissions")
+        self.assertEqual(framecritic.resolve_sheets(self.film, "`01`"), ([self.picture], ["01"]))
+        token = "boards/sheets/01-locked.png"
+        self.assertEqual(framecritic.resolve_sheets(self.film, f"`{token}`"), ([], [token]))
+
     def test_a_text_file_named_by_path_is_unresolved(self):
         self.assertEqual(framecritic.resolve_sheets(self.film, "`notes/private.md`"), ([], ["notes/private.md"]))
 
