@@ -9,7 +9,7 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 ### Added
 
 - `shotlint.py`: an optional `terms` block in the profile names a table that pairs each invented name with its standard term and the script row that introduces it. P1 `terms` reports an empty term or row, a script row that does not exist, and a narration that does not say the term. The example profile carries the block, so a film linted with it and without a `TERMS.md` gets one P2 note.
-- `framecritic.py sheet --at 1.6,2.2`: the sheet shows the chosen film times, in the order given.
+- `framecritic.py sheet --at 1.6,2.2`: the sheet shows the frame on screen at each chosen film time, in the order given.
 - Rule `I41`: text the story depends on is readable the first time it appears. The rulebook now has 41 rules.
 
 ### Changed

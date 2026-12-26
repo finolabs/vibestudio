@@ -12,6 +12,7 @@ Exit: 0 no P0, 1 any P0, 2 usage, unreadable or invalid input.
 Reads the film folder only; writes only under --out.
 """
 import argparse
+import bisect
 import glob
 import json
 import math
@@ -119,6 +120,32 @@ def chosen_times(text, a, b, in_start, clip_dur):
     return times
 
 
+def frame_times(path):
+    """When each frame of the picture comes on screen, in order, counted from the file's start as ffmpeg's -ss
+    counts. Read from the packets, so nothing is decoded."""
+    data = json.loads(run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                           "format=start_time:packet=pts_time,dts_time,flags", "-of", "json",
+                           *media_in(path)]).stdout)
+    start = data.get("format", {}).get("start_time")
+    start = float(start) if start not in (None, "N/A") else 0.0
+    times = []
+    for packet in data.get("packets", []):
+        stamp = packet.get("pts_time", packet.get("dts_time"))
+        if stamp not in (None, "N/A") and "D" not in packet.get("flags", ""):  # D: decoded, never shown
+            times.append(float(stamp) - start)
+    return sorted(times)
+
+
+def seek_to_frame(times, t):
+    """The -ss value that gives the frame on screen at t, or None when no frame has come yet. ffmpeg returns the
+    first frame at or after -ss, so seek between that frame and the one before it."""
+    k = bisect.bisect_right(times, t + 1e-6) - 1  # ffprobe prints microseconds
+    if k < 0:
+        return None
+    before = times[k - 1] if k else 0.0
+    return max(0.0, (before + times[k]) / 2)
+
+
 def cmd_sheet(args, profile):
     freeze_s = profile["freeze_s"]  # reaches an ffmpeg filter, so it must be a number, not text
     try:
@@ -158,12 +185,18 @@ def cmd_sheet(args, profile):
             tiles.append({"tile": 1, "film_time": None, "clip_time": None})
         else:
             n = max(1, math.ceil((b - a) / step - 1e-6))
-            for film_t in at or [round(a + k * step, 3) for k in range(n)]:
+            shown = frame_times(args.input) if at else None
+            for film_t in at or (round(a + k * step, 3) for k in range(n)):
                 clip_t = round(film_t - in_start, 3)
                 if clip_t < 0 or clip_t >= clip_dur:
                     continue
                 path = os.path.join(tmp, f"t{len(tiles) + 1:03d}.png")
-                ffmpeg("-ss", f"{clip_t:.3f}", *media_in(args.input), "-frames:v", "1", "-vf", vf, path)
+                seek = f"{clip_t:.3f}"
+                if at:  # the frame on screen at that time, not the next one
+                    found = seek_to_frame(shown, film_t - in_start)
+                    seek = None if found is None else f"{found:.6f}"
+                if seek is not None:
+                    ffmpeg("-ss", seek, *media_in(args.input), "-frames:v", "1", "-vf", vf, path)
                 if os.path.isfile(path):
                     tiles.append({"tile": len(tiles) + 1, "film_time": film_t, "clip_time": clip_t})
                 elif at:

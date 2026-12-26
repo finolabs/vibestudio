@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -118,7 +119,7 @@ class SheetTests(unittest.TestCase):
         make_clip(clip, [("testsrc2", 2)])  # shot 02 runs from 4 s, so the clip ends at 6 s
         still = os.path.join(self.dir, "at.png")
         ffmpeg("-f", "lavfi", "-i", f"testsrc2=s={SIZE}", "-frames:v", "1", still)
-        cases = [(clip, "3.9"), (clip, "100"), (clip, "7"), (clip, "5,6.5"), (clip, "5.999"), (clip, "nan"),
+        cases = [(clip, "3.9"), (clip, "100"), (clip, "7"), (clip, "5,6.5"), (clip, "nan"),
                  (clip, "inf"), (clip, "two"), (clip, ""), (clip, ","), (clip, "5,"), (clip, "-1,5"), (still, "5")]
         for n, (source, times) in enumerate(cases):
             with self.subTest(times=times, source=os.path.basename(source)):
@@ -127,6 +128,63 @@ class SheetTests(unittest.TestCase):
                 self.assertEqual(len(err.splitlines()), 1, err)
                 self.assertIn("--at", err)
                 self.assertFalse(os.path.exists(os.path.join(out, "sheet.png")))
+
+    def tile_colours(self, out, count):
+        """The strongest channel of each tile in one row, read above the grid's caption band."""
+        found = []
+        for k in range(count):
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(out, "sheet.png"), "-vf",
+                                  f"format=rgb24,crop=1:1:{4 + k * 184 + 90}:104", "-f", "rawvideo", "-"],
+                                 capture_output=True, check=True).stdout
+            found.append("rgb"[raw.index(max(raw))])
+        return "".join(found)
+
+    def colour_clip(self, name, colours, rate, *encode):
+        """One frame of each colour, `rate` frames a second."""
+        path, raw = os.path.join(self.dir, name), os.path.join(self.dir, name + ".rgb")
+        rgb = {"red": b"\xff\0\0", "lime": b"\0\xff\0", "blue": b"\0\0\xff"}
+        w, h = (int(v) for v in SIZE.split("x"))
+        with open(raw, "wb") as f:
+            for colour in colours:
+                f.write(rgb[colour] * (w * h))
+        ffmpeg("-f", "rawvideo", "-pix_fmt", "rgb24", "-s", SIZE, "-r", str(rate), "-i", raw,
+               "-pix_fmt", "yuv420p", "-c:v", "libx264", *encode, path)
+        return path
+
+    def test_at_shows_the_frame_on_screen_at_that_time(self):
+        clip = self.colour_clip("two.mp4", ["red", "blue"], 1)  # red at 0 s, blue at 1 s; shot 02 starts at 4 s
+        cases = {"between two frames, at a frame's time and after it, at 0 and in the last frame":
+                     ("4.5,4.999,5,5.001,4,5.999", (), "rrbbrb"),
+                 "with --input-start": ("4,4.499,4.5,5.4", ("--input-start", "3.5"), "rrbb")}
+        for n, (label, (times, extra, colours)) in enumerate(cases.items()):
+            with self.subTest(label):
+                code, out, err = self.at(clip, times, f"two-{n}", *extra)
+                self.assertEqual(code, 0, err)
+                self.assertEqual(self.tile_colours(out, len(colours)), colours)
+                with open(os.path.join(out, "index.json")) as f:
+                    self.assertEqual([t["film_time"] for t in json.load(f)["tiles"]],
+                                     [float(t) for t in times.split(",")])
+
+    def test_at_follows_the_shown_order_of_reordered_frames(self):
+        clip = self.colour_clip("reordered.mp4", ["red", "lime", "blue"] * 4, 25,
+                                "-bf", "3", "-x264-params", "b-adapt=0")
+        code, out, err = self.at(clip, "4.039,4.04,4.1,4.239,4.479", "reordered")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.tile_colours(out, 5), "rgbbb")
+
+    def test_at_before_the_first_frame_of_a_late_picture_is_refused(self):
+        clip = os.path.join(self.dir, "late.mp4")
+        ffmpeg("-f", "lavfi", "-i", "anullsrc=d=2", "-itsoffset", "1", "-f", "lavfi", "-i",
+               f"color=red:s={SIZE}:r=25:d=1", "-map", "1:v", "-map", "0:a", "-c:v", "libx264",
+               "-pix_fmt", "yuv420p", "-c:a", "aac", clip)
+        code, out, err = self.at(clip, "4.5", "late-early")
+        self.assertEqual(code, 2, err)
+        self.assertEqual(len(err.splitlines()), 1, err)
+        self.assertIn("no frame at 4.5 s", err)
+        self.assertFalse(os.path.exists(os.path.join(out, "sheet.png")))
+        code, out, err = self.at(clip, "5.5", "late-after")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.tile_colours(out, 1), "r")
 
     def refused(self, clip, out):
         code, _, err = run_script("framecritic.py", "sheet", "--film", CLEAN_FILM, "--profile", PROFILE,
