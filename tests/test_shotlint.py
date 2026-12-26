@@ -2,6 +2,7 @@ import json
 import os
 import shutil
 import tempfile
+import unicodedata
 import unittest
 
 import sys
@@ -162,6 +163,78 @@ class LineOverrun(unittest.TestCase):
         self.assertEqual(code, 0, err)
         hits = [f for f in report["findings"] if f["rule"] == "lineOverrun"]
         self.assertEqual([f["severity"] for f in hits], ["P2"])
+
+
+TERMS = {"file": "TERMS.md", "name_column": "Name", "term_column": "Term", "row_column": "Row"}
+TERMS_TABLE = "# Terms\n\n| Name | Term | Row |\n|---|---|---|\n"
+
+
+class Terms(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.film = os.path.join(self.tmp.name, "film")
+        shutil.copytree(SCRIPT_FILM, self.film)
+        with open(PROFILE, encoding="utf-8") as f:
+            self.profile = json.load(f)
+        self.profile["terms"] = dict(TERMS)
+
+    def lint(self, rows=None):
+        if rows is not None:
+            with open(os.path.join(self.film, "TERMS.md"), "w", encoding="utf-8") as f:
+                f.write(TERMS_TABLE + rows + "\n\n| Name | Term | Row |\n|---|---|---|\n| later | absent | 99 |\n")
+        path = os.path.join(self.tmp.name, "profile.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(self.profile, f)
+        code, report, err = lint_json(self.film, profile=path)
+        self.assertEqual(code, 0, err)
+        return [f for f in report["findings"] if f["rule"] == "terms"]
+
+    def test_a_term_the_narration_holds_is_silent_whatever_its_case_or_unicode_form(self):
+        decomposed = unicodedata.normalize("NFD", "mái hiên")
+        self.assertEqual(self.lint(f"| the robot | BUỔI SÁNG | 01 |\n| the baker | {decomposed} | `03` |\n"
+                                   "| the cart | rộng | 03 |"), [])
+
+    def test_an_empty_term_or_row_is_p1(self):
+        hits = self.lint("| the robot |  | 01 |\n| the baker | chợ | - |")
+        self.assertEqual([f["severity"] for f in hits], ["P1", "P1"], hits)
+        self.assertIn("the robot", hits[0]["message"])
+        self.assertIn("the baker", hits[1]["message"])
+
+    def test_a_script_row_that_does_not_exist_is_p1(self):
+        hits = self.lint("| the robot | chợ | 09 |")
+        self.assertEqual([(f["severity"], f["shot"]) for f in hits], [("P1", "09")], hits)
+        self.assertIn("no script row 09", hits[0]["message"])
+
+    def test_a_narration_without_the_whole_term_is_p1(self):
+        hits = self.lint("| the robot | ngân hàng | 01 |\n| the baker | chợ-phiên | 04 |\n| the cart | Ch | 04 |")
+        self.assertEqual([(f["severity"], f["shot"]) for f in hits], [("P1", "01"), ("P1", "04"), ("P1", "04")], hits)
+
+    def test_a_row_with_a_missing_cell_is_p1_and_not_dropped(self):
+        hits = self.lint("| the robot | chợ |")
+        self.assertEqual([f["severity"] for f in hits], ["P1"], hits)
+
+    def note(self, hits):
+        self.assertEqual([f["severity"] for f in hits], ["P2"], hits)
+        self.assertIn("not checked", hits[0]["message"])
+
+    def test_a_missing_file_column_or_script_block_is_one_p2_note(self):
+        self.note(self.lint())
+        self.profile["terms"]["term_column"] = "Missing"
+        self.note(self.lint("| the robot | chợ | 04 |"))
+        self.profile["terms"] = dict(TERMS)
+        del self.profile["script"]
+        self.note(self.lint("| the robot | chợ | 04 |"))
+
+    def test_a_missing_script_file_or_column_is_one_p2_note(self):
+        self.profile["script"]["narration_column"] = "Missing"
+        self.note(self.lint("| the robot | chợ | 04 |"))
+        self.profile["script"]["file"] = "NONE.md"
+        self.note(self.lint("| the robot | chợ | 04 |"))
+
+    def test_without_the_terms_block_there_is_no_finding_and_no_note(self):
+        del self.profile["terms"]
+        self.assertEqual(self.lint("| the robot |  |  |"), [])
 
 
 class CrossesAxis(unittest.TestCase):

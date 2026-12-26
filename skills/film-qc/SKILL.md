@@ -17,9 +17,10 @@ Use `film-qc` only on films, profiles and sheet folders you made yourself or got
 python3 scripts/shotlint.py --film FILM_DIR --profile PROFILE [--step N] [--json]
 ```
 
-It reads `SHOTS.md` and `ASSETS.md`. Pass `--step 11` once shots are being built (any number from 11 up does the same): unapproved assets and **new** items then become P0. Exit 0 means no P0, 1 means at least one P0, 2 means bad usage or an unreadable file. Fix every P0 in the shot list (or get the missing approval) before building the shot. Report P1 items to whoever owns the shot list; P2 items are notes.
+It reads `SHOTS.md` and `ASSETS.md`, and the files the profile's `script` and `terms` blocks name. Pass `--step 11` once shots are being built (any number from 11 up does the same): unapproved assets and **new** items then become P0. Exit 0 means no P0, 1 means at least one P0, 2 means bad usage or an unreadable file. Fix every P0 in the shot list (or get the missing approval) before building the shot. Report P1 items to whoever owns the shot list; P2 items are notes.
 
 - `lineOverrun` (P1, rule `F29`): a script row's narration needs more seconds at the profile's speaking rate than its shots last, or the row has no shot. Needs the profile's `script` block and the film's script file.
+- `terms` (P1): an invented name in the terms table has no standard term or script row, the script row does not exist, or its narration does not say the term. Needs the profile's `terms` and `script` blocks and both files.
 - `crossesAxis` (P1, rules `B5`–`B8`): a declared screen direction or azimuth changes between consecutive shots and neither shot's Notes mark a deliberate axis break.
 - `oneOpening` (P1): the shot list names more than one opening part; consecutive shots with the same part text are one part. Needs the profile's `structure` block.
 - `narratorBridge` (P1): the narrator changes between two narrated shots and no shot marked as a bridge stands at the change. Needs the profile's `structure` block.

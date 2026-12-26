@@ -36,6 +36,11 @@ A JSON file, passed with `--profile` to every `film-qc` script except `buildcomp
 | `script.narration_column` | string | Script column holding the spoken line. Syllables are counted as whitespace-separated words that contain a letter, after removing backticks and punctuation, which fits languages written one syllable per word. |
 | `script.syllables_per_s` | number | The voice's measured speaking rate, pauses included. Needed seconds = syllables ÷ this rate. |
 | `script.slack_s` | number | A line may need this many seconds more than its shots last before it is reported. A script row with no matching shot is also P1 `lineOverrun`. |
+| `terms` | object | Optional. Where the film pairs each invented name with its standard term, for P1 `terms`. Without the block nothing is checked or said. The check needs the `script` block; when that block, a file or a column is missing, one P2 note says terms were not checked. |
+| `terms.file` | string | File inside the film folder, for example `TERMS.md`. Its first table is read, one row per invented name. |
+| `terms.name_column` | string | Column holding the invented name. |
+| `terms.term_column` | string | Column holding the standard term. The narration of the named script row must hold it as whole words; case is ignored, and composed and decomposed letters match alike. |
+| `terms.row_column` | string | Column holding the id of the script row that introduces the term, as written in `script.id_column`. An empty term or row cell, a row id the script does not have, and a narration without the term are each P1 `terms`. |
 | `delivery` | object | Read only by `scripts/delivery.py`, which stops with exit 2 and names the field when the block or any field below except `manual` is missing or of the wrong type. The other scripts accept a profile without it. |
 | `delivery.video_codec` | string | Video codec name as `ffprobe` reports it, for example `h264`. |
 | `delivery.video_profile` | string | Codec profile as `ffprobe` reports it, for example `High`. |

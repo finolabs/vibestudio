@@ -41,6 +41,12 @@
     "syllables_per_s": 3.1,
     "slack_s": 0.3
   },
+  "terms": {
+    "file": "TERMS.md",
+    "name_column": "Name",
+    "term_column": "Standard term",
+    "row_column": "Script row"
+  },
   "delivery": {
     "video_codec": "h264",
     "video_profile": "High",

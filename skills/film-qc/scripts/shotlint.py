@@ -9,6 +9,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import filmdocs  # noqa: E402
@@ -177,6 +178,7 @@ def lint(film, profile, step):
             findings.append(finding("F28", "P2", "film", "-", f"average shot length {asl:.2f} s is outside {lo}–{hi} s"))
 
     findings += line_overrun(film, profile, timed, cols["seconds"])
+    findings += terms(film, profile)
     findings += crosses_axis(profile, table, cols)
     findings += one_opening(profile, table, cols)
     findings += narrator_bridge(profile, table, cols)
@@ -215,6 +217,57 @@ def line_overrun(film, profile, timed, seconds_col):
             out.append(finding("lineOverrun", "P1", matched[0][0] if len(matched) == 1 else sid, seconds_col,
                                f"narration of script row {sid} has {count} syllables, needs {needed:.1f} s "
                                f"at {cfg['syllables_per_s']:g}/s, its shots last {available:g} s"))
+    return out
+
+
+def plain(text):
+    """Text to compare: no backticks, composed letters, single spaces."""
+    return " ".join(unicodedata.normalize("NFC", text.replace("`", "")).split())
+
+
+def terms(film, profile):
+    """Each row of the terms table names a script row whose narration holds its standard term."""
+    cfg = profile.get("terms")
+    if not cfg:
+        return []
+
+    def note(reason):
+        return [finding("terms", "P2", "film", "-", f"terms not checked: {reason}")]
+
+    path = filmdocs.document(film, cfg["file"])
+    found = filmdocs.tables(filmdocs.read(path)) if os.path.isfile(path) else []
+    wanted = [cfg[key] for key in ("name_column", "term_column", "row_column")]
+    cols = [filmdocs.column(found[0]["headers"], name) for name in wanted] if found else [None]
+    if None in cols:
+        return note(f"no {cfg['file']} table with columns " + ", ".join(f"'{name}'" for name in wanted))
+    script = profile.get("script")
+    if not script:
+        return note("the profile has no 'script' block")
+    path = filmdocs.document(film, script["file"])
+    table = filmdocs.find_table(filmdocs.read(path), script["id_column"]) if os.path.isfile(path) else None
+    narr_col = filmdocs.column(table["headers"], script["narration_column"]) if table else None
+    if narr_col is None:
+        return note(f"no {script['file']} table with columns '{script['id_column']}' and "
+                    f"'{script['narration_column']}'")
+    lines = {}
+    for row in table["rows"]:
+        sid = row[script["id_column"]].replace("`", "").strip()
+        lines.setdefault(sid, []).append(plain(row[narr_col]))
+    name_col, term_col, row_col = cols
+    out = [finding("terms", "P1", "film", "-", f"{cfg['file']} line {err['line']}: {err['message']}")
+           for err in found[0]["errors"]]
+    for row in found[0]["rows"]:
+        name, term = plain(row[name_col]), plain(row[term_col])
+        sid = row[row_col].replace("`", "").strip()
+        if is_blank(term) or is_blank(sid):
+            out.append(finding("terms", "P1", "film" if is_blank(sid) else sid,
+                               term_col if is_blank(term) else row_col,
+                               f"'{name}' has no {'term' if is_blank(term) else 'script row'}"))
+        elif sid not in lines:
+            out.append(finding("terms", "P1", sid, row_col, f"'{name}': there is no script row {sid}"))
+        elif not any(word_rx(term).search(line) for line in lines[sid]):
+            out.append(finding("terms", "P1", sid, term_col,
+                               f"'{name}': the narration of script row {sid} does not say '{term}'"))
     return out
 
 
