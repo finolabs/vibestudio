@@ -4,6 +4,23 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ## [Unreleased]
 
+### Added
+
+- `shotlint.py`: an optional `terms` block in the profile names a table that pairs each invented name with its standard term and the script row that introduces it. P1 `terms` reports an empty term or row, a script row that does not exist, and a narration that does not say the term. The example profile carries the block, so a film linted with it and without a `TERMS.md` gets one P2 note.
+- `framecritic.py sheet --at 1.6,2.2`: the sheet shows the chosen film times, in the order given.
+- Rule `I41`: text the story depends on is readable the first time it appears. The rulebook now has 41 rules.
+
+### Changed
+
+- Reviewer rubric: item 2 compares a rebuilt design with its source part by part; item 8 asks whether a first-time viewer can read the whole sentence.
+- `creative-direction`: asks for the shortest and the longest acceptable length, has the user approve invented names with their standard terms, and drafts lines in the film's own language.
+- `film-qc`: stills are put beside the approved sample before the owner sees them, and a prop that fails twice for its shape changes what it does. The image suffixes are stated.
+- `voice`: the approved sample line is offered at three speeds.
+
+### Fixed
+
+- `framecritic.py packet`: one unreadable model sheet stopped the whole packet. It is now reported as unresolved.
+
 ## [0.1.3] - 2026-12-26
 
 ### Changed

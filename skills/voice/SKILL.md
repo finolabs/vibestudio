@@ -43,6 +43,8 @@ python3 ../../scripts/voice_take.py sample OUT --directions DIR/directions.json 
 
 `OUT` must be a new folder; it becomes a one-line take you can check like any other. The user listens and approves a style before any paid read.
 
+Then offer the approved line at three speeds and let the user choose by ear. Make three copies of `directions.json` that differ only in the pace written in `base` (or `tone`), for example slower, as approved and faster, and run `sample` once with each, each into its own new folder. Put the chosen wording in the take's `directions.json`; a `--tone` given to `read` replaces `tone`.
+
 ## 3. Read the whole film
 
 ```

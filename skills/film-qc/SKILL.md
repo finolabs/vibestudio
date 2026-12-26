@@ -58,6 +58,8 @@ It proves one frame per shot, at the shot's middle, and the timing the cue files
 - At most two fix rounds per shot. After the second, hand the clip over with its latest `REVIEW-<shot>.md`; the remaining findings travel with the clip and the owner decides.
 - P1 findings are fixed when cheap, otherwise listed in the hand-off. P2 findings are advice.
 - The reviewer judges; it does not edit. Whoever made the shot applies fixes.
+- Before the owner sees stills, put them beside the approved sample for light, colour and lens, and say what the stills decide and what they do not.
+- When a prop fails twice for its shape, change what it does, not its shape again.
 
 ## Before delivery: check the finished file
 

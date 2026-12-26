@@ -22,7 +22,7 @@ Read the user's content first: idea, script, product documents, the folders the 
 | 1 | What should the viewer do, or think differently, after watching? | The content has one clear call to action | Ending, how hard the film may sell |
 | 2 | Who is the viewer, and where are they when they watch? | The audience is named | Vocabulary, energy, whether it must work without sound |
 | 3 | What feeling should stay with them? | Only when the user said it; a topic is not a feeling | Colour, music, narration |
-| 4 | Where is it published, and how long? | Platform and length are given | Aspect, pace, text size |
+| 4 | Where is it published, and what are the shortest and the longest acceptable lengths? | Platform and length are given | Aspect, pace, text size |
 | 5 | What do you have and may use: captures of the product, footage, photos, music, sound effects, people to film or record, an earlier film? | The user's own materials include them; a list in a document is confirmed with the user | Which looks are possible, whether screens are real |
 | 6 | Is there a film this should resemble, or must not? | Asked once, optional | Section "A film to follow" |
 
@@ -37,6 +37,8 @@ Write three lists into the record:
 - **Must show**: each thing the film fails without, its kind, and whether the picture, on-screen text or only the narration carries it. Keep it to what the story needs, normally three to eight.
 - **Turns**: the story's emotional turns in order, three to eight, each tied to a chapter or line.
 - **Speakers**: the narrator and every character who speaks.
+
+When the film teaches something and gives it an invented name, list each name with its standard term and what introduces it. The user approves the list with the direction, and the script then names the term aloud.
 
 Ask yourself one question about the example story: would this audience recognise it as their own week? If not, tell the user before you talk about style.
 
@@ -100,6 +102,8 @@ Ask which one or two directions to keep. Directions kept together share one narr
 1. `kept` in the record, and the check again.
 2. `BRIEF.md`: goal, audience, the one thing to remember, deliverables and sources, in the project's template when it has one.
 3. One row in `DECISIONS.md` for the direction and one for the narration manner, each with its reason and the user's words.
+
+When the script is written, draft its lines in the film's own language and read them aloud before showing them; never translate a draft. The script rows that introduce the approved terms go into the terms table `film-qc` reads.
 
 Done when the check exits 0 with `kept` filled and both files are written. Tell the user what comes next: the script in the chosen manner, and later the stills and samples this version does not make.
 

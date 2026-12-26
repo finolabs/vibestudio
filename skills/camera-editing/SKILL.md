@@ -5,7 +5,7 @@ description: Camera and editing rules, each with an evidence tag, for short narr
 
 # Camera and editing
 
-Use these rules to decide which shot comes next, how the camera moves and where the cut falls. The 40 rules live in [`references/rulebook.md`](references/rulebook.md). Each says who checks it and carries an evidence tag; half have numbers, and about half name no source.
+Use these rules to decide which shot comes next, how the camera moves and where the cut falls. The 41 rules live in [`references/rulebook.md`](references/rulebook.md). Each says who checks it and carries an evidence tag; half have numbers, and about half name no source.
 
 ## When to read the rulebook
 
@@ -16,7 +16,7 @@ Read the whole rulebook once before the first of these steps in a film, then ret
 | Storyboard and shot list | A shot sizes, B axis, C moves, D layout, G continuity, I vertical frame, J hook |
 | Animatic (stills cut to the real voice) | E cutting, F pacing and text, H transitions, J hook |
 | Building shots one by one | C moves (motive, easing), D layout, G continuity, I vertical frame |
-| Reviewing pacing or text hold | F pacing and text, E25 dead air, I37 text limits |
+| Reviewing pacing or text hold | F pacing and text, E25 dead air, I37 text limits, I41 text readable the first time |
 
 ## How to apply it
 

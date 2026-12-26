@@ -1,6 +1,6 @@
 # Camera and editing rulebook
 
-Forty rules for short, code-rendered, narrated explainer films (9:16 first, 1–3 minutes). Rule ids are fixed: the `film-qc` checks cite them, so never renumber.
+Forty-one rules for short, code-rendered, narrated explainer films (9:16 first, 1–3 minutes). Rule ids are fixed: the `film-qc` checks cite them, so never renumber.
 
 Each rule gives:
 
@@ -260,6 +260,12 @@ Worked example of a profile grid, for 1080×1920 with the picture drawn full-ble
 - Numbers: ≤ 2 lines, ≤ 42 characters per line (or the profile's limits).
 - Evidence: [V] https://partnerhelp.netflixstudios.com/hc/en-us/articles/217350977-English-USA-Timed-Text-Style-Guide
 - Checked by: `framecritic`
+
+**I41. Make text the story depends on readable the first time it appears.**
+- Rule: all of the text is inside the frame, nothing covers it, and its letters are at least the profile's smallest size, from the moment the viewer needs it; hold it as `F30` says.
+- Numbers: none; the smallest size is the project's.
+- Evidence: [U], one film.
+- Checked by: the reviewer (`framecritic`)
 
 ## J. The hook
 
