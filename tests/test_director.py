@@ -110,7 +110,10 @@ class Check(Base):
                    {"made": "Made from:"}):
             with self.subTest(md):
                 self.good(**md)
-                self.assertRed("shape", 1)
+                if md.get("version") == "Version: two" or md.get("made") == "Made from:":  # the line was not read
+                    self.assertEqual(sorted(p["rule"] for p in self.check()[1]["problems"]), ["rule", "shape"])
+                else:
+                    self.assertRed("shape", 1)
 
     def test_section_heading_or_table_missing(self):
         self.good(drop="Camera")
@@ -144,6 +147,15 @@ class Check(Base):
         for made in ("Made from: a film\n- The robot never runs", "Made from: a film\n## Notes\nx"):
             with self.subTest(made):
                 self.good(made=made)
+                self.assertRed("rule", 1)
+
+    def test_a_header_line_counts_once(self):
+        for md in ({"title": "Director: robot\n# Director: robot"}, {"version": "Version: 1\nVersion: 1"},
+                   {"made": "Made from: a film\nMade from: Never show a red background"}):
+            with self.subTest(md):
+                self.good()
+                self.assertEqual(self.check()[0], 0)
+                self.good(**md)
                 self.assertRed("rule", 1)
 
     def test_comments_empty_headings_and_the_examples_pass(self):

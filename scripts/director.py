@@ -38,7 +38,6 @@ LINK = re.compile(r"\]\(\s*(<[^>\n]*>|[^)\s]+)(?:\s+\"[^\"\n]*\")?\s*\)|^[ \t]*\
 CODE = re.compile(r"^(```|~~~).*?^\1|`[^`\n]*`", re.M | re.S)
 FENCE = re.compile(r"^(```|~~~).*?^\1", re.M | re.S)
 COMMENT = re.compile(r"^[ \t]*<!--(?:(?!-->).)*-->[ \t]*(?:\n|\Z)|<!--.*?-->", re.M | re.S)  # whole lines first
-HEAD_LINE = ("# Director:", "Version:", "Made from:")
 SKELETON = "# Director: {name}\n\nVersion: 1\nMade from: nothing yet\n" + "".join(
     f"\n## {s}\n\n| {' | '.join(COLUMNS)} |\n|{'---|' * len(COLUMNS)}\n" for s in SECTIONS)
 OUTSIDE = object()  # what read() returns for a file it will not open
@@ -72,11 +71,17 @@ def parse(text):
 
     def field(pattern):
         m = re.search(pattern, head, re.M)
+        if m:
+            read.append(m.group(0))
         return m.group(1).strip() if m else None
 
     def lost(where, line):
         unread.append((where, f"not a row of a rules table: '{line.strip()[:60]}'"))
 
+    read = []  # the header lines whose values were read; each is let through once
+    title_name = field(r"^# Director:[ \t]*(.*)$")
+    version = field(r"^Version:[ \t]*([1-9]\d*)[ \t]*$")
+    made = field(r"^Made from:[ \t]*(\S.*)$")
     rules, unread, started = {s: None for s in SECTIONS}, [], False
     for block in re.split(r"^(?=#{1,2}[ \t])", text, flags=re.M):
         first, _, body = block.partition("\n")
@@ -102,10 +107,11 @@ def parse(text):
                 lost(title, first)
         else:
             for line in block.splitlines():
-                if line.strip() and not line.startswith(HEAD_LINE):
+                if line in read:
+                    read.remove(line)
+                elif line.strip():
                     lost("director.md", line)
-    return (field(r"^# Director:[ \t]*(.*)$"), field(r"^Version:[ \t]*([1-9]\d*)[ \t]*$"),
-            field(r"^Made from:[ \t]*(\S.*)$"), rules, unread)
+    return title_name, version, made, rules, unread
 
 
 def uses(rule):
