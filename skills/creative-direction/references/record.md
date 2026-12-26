@@ -66,10 +66,12 @@ The example is shortened: a real record has two or three directions, or a `singl
 | `content: <place>` | brief, accent | The content says it at that page, line or file |
 | `profile` | brief, accent | The project profile says it |
 | `assumed` | brief only | The user answered "you decide" |
+| `director.<rule id>` | brief, accent, reasons | That rule of the film's director says it; only in a record with `director` |
 | `brief.<field>`, `must_show.<id>`, `turns.<id>`, `speakers.<id>`, `references.<id>` | reasons, reference items, accent | A place in this record |
 
 ## Fields
 
+- **`director`**: optional: the director the film follows, `{"name": "…", "version": 1}`, with the name of its folder and the `Version` of its `director.md`. The checks do not look for the folder.
 - **`must_show.kind`**: `ui`, `data`, `people`, `place`, `object`, `process`, `idea`, `real-footage`. **`carried_by`**: one or more of `picture`, `text`, `narration`. A `ui` item has a `screen`: `{"capture": "<file>", "use": "as-is"}`, `{"capture": "<file>", "use": "redraw"}` or `{"placeholder": true}`.
 - **`have`**: what the user already has. `supplies` lists the capabilities it adds: `code-2d`, `code-3d`, `character-rig`, `generated-images`, `screen-capture`, `live-footage`, `physical-animation`. Photographs of real people and places count as `live-footage`; say in `kind` that they are photos, and then leave out formats that need moving film. Nothing at all is `[]` with its source.
 - **`speakers`**: the narrator has the id `narrator`. Every other id is a character.

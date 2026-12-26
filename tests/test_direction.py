@@ -680,5 +680,50 @@ class Page(Base):
             self.assertIn(want, out)
 
 
+
+DIRECTOR = {"name": "robot", "version": 1}
+
+
+def from_director(rec):
+    rec["brief"]["goal"]["source"] = "director.T1"
+    rec["directions"][0]["reasons"][0]["source"] = "director.D2"
+    rec["directions"][0]["cast"][0].update(accent="northern", accent_source="director.S1")
+    return rec
+
+
+class Director(Base):
+    def shown(self, rec):
+        path = os.path.join(self.film, "direction.json")
+        self.write(path, rec)
+        code, out, err = self.run_cmd("show", "--record", path, "--data", self.data)
+        self.assertEqual(code, 0, err)
+        return out
+
+    def test_a_record_with_a_director_takes_its_rules_as_sources(self):
+        rec = from_director(dict(record(), director=dict(DIRECTOR)))
+        self.assertEqual(self.check(rec)[1]["problems"], [])
+
+    def test_without_a_director_such_a_source_is_an_error(self):
+        for rec in (from_director(record()), from_director(dict(record(), director=None))):
+            self.assertEqual(self.rules(rec), {"brief", "reasons", "cast"})
+
+    def test_a_source_names_a_rule(self):
+        rec = dict(record(), director=dict(DIRECTOR))
+        rec["directions"][0]["reasons"][0]["source"] = "director."
+        self.assertRed(rec, "reasons")
+
+    def test_wrong_shape(self):
+        for bad in ("robot", [], {"name": "robot"}, {"name": "Robot", "version": 1}, {"name": "../x", "version": 1},
+                    {"name": "robot", "version": "1"}, {"name": "robot", "version": True},
+                    {"name": "robot", "version": 0}, dict(DIRECTOR, path="x")):
+            with self.subTest(bad):
+                self.assertRed(dict(record(), director=bad), "shape")
+
+    def test_show_prints_the_director(self):
+        out = self.shown(from_director(dict(record(), director=dict(DIRECTOR))))
+        self.assertIn("Director: robot, version 1", out)
+        self.assertIn('(director.D2: "rule D2 of the director")', out)
+        self.assertNotIn("Director:", self.shown(record()))
+
 if __name__ == "__main__":
     unittest.main()

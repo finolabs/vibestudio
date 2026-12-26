@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "skills", "film-qc", "scripts"))
 import catalogue  # noqa: E402
+import director  # noqa: E402
 import reference  # noqa: E402
 import filmdocs  # noqa: E402
 from shotlint import syllables  # noqa: E402
@@ -61,6 +62,19 @@ def l_(v):
 
 def ids(items):
     return [x["id"] for x in l_(items) if isinstance(x, dict) and isinstance(x.get("id"), str)]
+
+
+def director_of(rec):
+    """The record's director when it has the right shape, else None. The folder is never looked for."""
+    v = d_(rec).get("director")
+    ok = (isinstance(v, dict) and set(v) == {"name", "version"} and isinstance(v["name"], str)
+          and director.NAME.fullmatch(v["name"]) and type(v["version"]) is int and v["version"] >= 1)
+    return v if ok else None
+
+
+def from_director(rec, src):
+    """True when src is 'director.<rule id>' and the record names a director."""
+    return bool(director_of(rec) and isinstance(src, str) and src.startswith("director.") and src[9:].strip())
 
 
 def read_json(path, what):
@@ -284,6 +298,8 @@ class Checker:
     # -- shape
     def shape(self):
         r = self.rec
+        if r.get("director") is not None and not director_of(r):
+            self.add("shape", "director", "'director' must be {name: <director name>, version: <whole number>}")
         for k in TOP_KEYS:
             if k not in r:
                 self.add("shape", "record", f"add the key '{k}'")
@@ -466,7 +482,7 @@ class Checker:
                 self.add("brief", f"brief.{k}", "give an answer" + (" (a list; [] when the user has nothing)"
                                                                    if k == "have" else ""))
             src = q.get("source")
-            if not (src in ("user", "profile", "assumed")
+            if not (src in ("user", "profile", "assumed") or from_director(self.rec, src)
                     or (isinstance(src, str) and src.startswith("content:") and src[8:].strip())):
                 self.add("brief", f"brief.{k}", "give the source: user, content: <place>, profile or assumed")
 
@@ -562,7 +578,7 @@ class Checker:
                         self.add("cast", f"{did} {s}", f"write the '{k}'")
                 if c.get("accent") is not None:
                     src = c.get("accent_source")
-                    ok = src in ("user", "profile") or src in places or (
+                    ok = src in ("user", "profile") or src in places or from_director(self.rec, src) or (
                         isinstance(src, str) and src.startswith("content:") and src[8:].strip())
                     if not ok:
                         self.add("cast", f"{did} {s}", "the accent needs a source (user, content: <place>, profile "
@@ -583,7 +599,7 @@ class Checker:
                 r = d_(r)
                 if not text(r.get("text")):
                     self.add("reasons", did, "a reason has no text; write it")
-                if r.get("source") not in places:
+                if r.get("source") not in places and not from_director(self.rec, r.get("source")):
                     self.add("reasons", did, f"the reason points to {r.get('source')!r}, which is not in the record; "
                              "point it to brief.<field>, must_show.<id>, turns.<id>, speakers.<id> or references.<id>")
             if not text(d.get("trade_off")):
@@ -847,6 +863,8 @@ def place_text(rec, src):
     if not isinstance(src, str) or "." not in src:
         return "?"
     key, _, pid = src.partition(".")
+    if from_director(rec, src):
+        return f"rule {pid} of the director"
     if key == "brief":
         return answer_text(d_(d_(rec.get("brief")).get(pid)).get("answer"))
     for x in l_(rec.get(key)):
@@ -877,7 +895,10 @@ def page(rec, cat):
         e = table.get(sid)
         return e.get("name", sid) if e else f"{sid} (unknown)"
 
-    out = [MARKER, "", "# Creative direction", "", "## Brief", "", "| Question | Answer | Source |", "|---|---|---|"]
+    who = director_of(rec)
+    out = [MARKER, "", "# Creative direction", ""]
+    out += [f"Director: {who['name']}, version {who['version']}", ""] if who else []
+    out += ["## Brief", "", "| Question | Answer | Source |", "|---|---|---|"]
     brief = d_(rec.get("brief"))
     for k in BRIEF_FIELDS:
         q = d_(brief.get(k))
