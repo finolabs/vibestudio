@@ -15,7 +15,7 @@ Project values (grid, caption limits, banned camera terms) come from the project
 
 - **P0**: breaks the project's spec, its banned list, its facts or its approved grid. Blocks hand-off until fixed.
 - **P1**: breaks a rule here that has a measurable number, and the rule is [V], [S] or [L].
-- **P2**: advice, taste, or any [U] rule, even one with a number. Reported; never blocks.
+- **P2**: advice, taste, or any [U] rule, even one with a number. Reported; never blocks. One exception: `I41` is P1, because text cut off or covered can be checked in the frame itself.
 
 ## A. Shot sizes
 
@@ -262,7 +262,7 @@ Worked example of a profile grid, for 1080×1920 with the picture drawn full-ble
 - Checked by: `framecritic`
 
 **I41. Make text the story depends on readable the first time it appears.**
-- Rule: all of the text is inside the frame, nothing covers it, and its letters are at least the profile's smallest size, from the moment the viewer needs it; hold it as `F30` says.
+- Rule: all of the text is inside the frame, nothing covers it, and its letters are at least the smallest size the project sets in its SPEC, from the moment the viewer needs it; hold it as `F30` says.
 - Numbers: none; the smallest size is the project's.
 - Evidence: [U], one film.
 - Checked by: the reviewer (`framecritic`)
