@@ -108,7 +108,7 @@ With exactly one film to follow, one direction has `"follows": "r1"`, or `not_fo
 | `cast` | A speaker without a cast entry, an entry without age or temperament, an accent without a source | No |
 | `reasons` | No reason, a reason that points to nothing in the record, no trade-off | No |
 | `parts` | An unknown id, more than one format or three techniques, a banned part, a part whose needs nothing supplies, a look rated `poor` for an item its picture must carry | No |
-| `alternatives` | Two proposals with the same look, or with the same manner, music and pace; after the user keeps some: kept directions with the same look or with different manners | No |
+| `alternatives` | Two proposals with the same look, or with the same manner, music and pace; after the user keeps some: kept directions with the same look or with different manners. With a `director` in the record this is a note: the pair may share what the director settles | No |
 | `reference` | A film to follow with an item missing or unmarked, or one such film that nothing follows and no reason why | No |
 | `shape` | The record is not in the form above | No |
 | `screens`, `shown`, `still-check` | Stage `show` only: a `ui` item without a capture file or placeholder; a missing still, sample or motion clip; stills unchecked, changed or with an open fault | No |

@@ -13,7 +13,7 @@ Scripts are in `../../scripts/` from this skill folder (standard library Python 
 
 This version ends at the approval in words. Stills, motion clips, voice and music samples, and casting the voices are not built yet: say so when you hand over.
 
-**A director.** When the user or the project's instructions name one, read it first with the `director` skill, and write its name and version in the record's `director`. Skip the questions its approved rules answer and give `director.<rule id>` as the source. Every direction you propose keeps its fixed rules; the directions differ in what it leaves open: the story's place and guide, the turns, the colour of one scene, the pace. One that departs from a `default` rule says so in its trade-off. A look that a director carries as elements is kept, and the catalogue serves the rest.
+**A director.** When the user or the project's instructions name one, read it first with the `director` skill, and write its name and version in the record's `director`. Skip the questions its approved rules answer and give `director.<rule id>` as the source. Every direction you propose keeps its fixed rules; the directions differ in what it leaves open, for example whom the story follows, its place, how it opens, the pace; they may share a look, a manner or music that it settles. Do not invent a variant only to make them differ. Write a look the catalogue lacks once, as a local look, and let the directions share it. When no catalogue music has the director's instrument, take the nearest id and name the instrument in the text. When its elements need something the studio is not said to have, such as `code-3d`, add it under `have`. One that departs from a `default` rule says so in its trade-off. A look that a director carries as elements is kept, and the catalogue serves the rest.
 
 ## 1. Interview
 
@@ -59,7 +59,7 @@ It prints the looks, formats and techniques that remain, and those removed with 
 Write the directions from what remains:
 
 1. **Start from the turns, not from a style.** For each direction, decide what the viewer should feel at each turn and what makes them feel it. The look, the manner and the music follow from that idea.
-2. **Make real alternatives.** Each pair differs in look **and** in manner, music or pace. They should answer the goal in different ways, so that choosing between them is a choice about the film. When the content supports only one good direction, propose one and say why in `single_reason`.
+2. **Make real alternatives.** Each pair differs in look **and** in manner, music or pace. They should answer the goal in different ways, so that choosing between them is a choice about the film. When the content supports only one good direction, propose one and say why in `single_reason`. With a director, the pair may share what the director settles.
 3. **Fill one table for all senses.** Colour, music and acting are columns of the same turns. A turn where one changes and another stays still needs its reason in that cell.
 4. **Take the sound material from the look.** The effects palette shares a material word with it.
 5. **Write down what is seen and heard.** "Ink-blue ground, one amber accent that marks the next step" can be judged; "modern and engaging" cannot. The same holds for acting: say how the line is spoken, not that it is emotional.

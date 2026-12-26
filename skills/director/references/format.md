@@ -79,7 +79,7 @@ One card for each element, with these headings:
 | `card` | problem | An element has no `card.md`, or the card lacks a heading |
 | `tokens` | problem | `tokens.json` is not the shape above |
 | `outside` | problem | A path or a link leads out of the folder |
-| `described-only` | note | A `fixed` rule under `Design`, `Camera`, `Sound` or `Opening and ending` names nothing in `Uses` |
+| `described-only` | note | A `fixed` rule under `Design`, `Camera`, `Sound` or `Opening and ending` names nothing in `Uses`, or an element's folder holds only its card |
 | `empty` | note | A section has no rule |
 | `open` | note | A rule waits for a decision |
 | `unused` | note | No rule names this element |

@@ -15,6 +15,8 @@ The folder is described in `references/format.md`. Read it before you write into
 python3 ../../scripts/director.py new NAME | list | path NAME | check NAME | show NAME [--section S]
 ```
 
+Every command takes `--home DIR` after its name, when the directors are not in `~/.vibestudio`.
+
 A director is not the project profile. The profile (`--profile`, JSON) holds measurements of one project: grid, limits, delivery. A director may carry one as its `profile.json`.
 
 **Whose code.** Elements, the starter and the checks are programs. Use a director only when the user made it or trusts who did. The script never runs them. Before you run one for the first time in a session, say which file it is.
