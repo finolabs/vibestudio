@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-27
+
 ### Added
 
 - `director`, a new skill, and `scripts/director.py`: declare, check, use and update a director, the user's own folder of film rules, reusable elements, design tokens and approved references. It stays on the user's machine, in `~/.vibestudio/directors/`; the plugin contains none.

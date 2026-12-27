@@ -151,7 +151,7 @@ agy plugin list
 
 ### Single-skill use
 
-Only `camera-editing` works as a folder copied on its own. The other four skills use scripts the plugin shares, so install the whole plugin for them.
+Only `camera-editing` works as a folder copied on its own. The other five skills use scripts the plugin shares, so install the whole plugin for them.
 
 Review the catalog or repository source before installing scripts an agent can run. Check that the host lists Vibestudio, then verify the installed files with the steps above.
 
