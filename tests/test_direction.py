@@ -807,6 +807,14 @@ class SettledManner(Base):
             self.assertEqual(code, 0, err)
             self.assertEqual("Narration manner, settled before the directions: Friend" in out, there)
 
+    def test_show_prints_an_unknown_one_on_one_line_without_control_characters(self):
+        path = os.path.join(self.film, "direction.json")
+        self.write(path, dict(record(), manner="odd\x1b[2J\n## Brief\u2028|x"))
+        code, out, err = self.run_cmd("show", "--record", path, "--data", self.data)
+        self.assertEqual(code, 0, err)
+        self.assertIn("settled before the directions: odd [2J ## Brief \\|x (unknown)\n", out)
+        self.assertNotRegex(out, "[\x1b\u2028]")
+
 
 if __name__ == "__main__":
     unittest.main()

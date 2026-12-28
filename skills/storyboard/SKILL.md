@@ -58,7 +58,7 @@ Ask all six again after every rewrite, not only the one that caused it.
    python3 scripts/storyboard.py check FILM_DIR/storyboard.json
    ```
 
-   Drawing in a covered area is redrawn, or explained in `covered_reason`.
+   Drawing in a covered area is redrawn, or explained in `covered_reason`; the word for "none" explains nothing.
 4. Write the page, open it, and look at every panel beside its text:
 
    ```
@@ -78,10 +78,10 @@ Send the owner the page, with what you need decided. Say what a yes settles and 
 Only after the owner has said yes to this page, with the owner's own words:
 
 ```
-python3 scripts/storyboard.py approve FILM_DIR/storyboard.json --by NAME --words "…"
+python3 scripts/storyboard.py approve FILM_DIR/storyboard.json --page PAGE.html --by NAME --words "…"
 ```
 
-It refuses while anything is FOUND. From then on the record stays as approved, the seconds included: real timing goes into the shot list. A later change to a line, a scene or a panel needs the owner's yes and a new `approve`.
+`PAGE.html` is the page the owner read. When a line, a description or a picture changed after it was written, `approve` refuses: write the page again and show it. Never write a new page only to get past this. It also refuses while anything is FOUND. From then on the record stays as approved, the seconds included: real timing goes into the shot list. A later change to a line, a scene or a panel needs the owner's yes and a new `approve`.
 
 Copy the approved lines, unchanged and with the same ids, into the film's script file: `voice`, `direction.py` and `shotlint.py` read the narration there, not in `storyboard.json`.
 

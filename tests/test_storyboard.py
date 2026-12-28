@@ -117,6 +117,16 @@ class StoryboardCase(unittest.TestCase):
         self.assertIn(words, got[0])
 
     @property
+    def page_file(self):
+        return os.path.join(self.root, "page.html")
+
+    def approve(self, *, code=0, page=True, save=True):
+        """Write the page, unless the one already there is the one the owner read, and approve it."""
+        if page:
+            self.run_it("page", "--out", self.page_file, code=0, save=save)
+        return self.run_it("approve", "--page", self.page_file, "--by", "Ada", "--words", YES, code=code, save=save)
+
+    @property
     def scene(self):
         return self.rec["scenes"][0]
 
@@ -240,6 +250,34 @@ class CheckTests(StoryboardCase):
         out, _ = self.run_it("check", code=0)
         self.assertIn("The film raises her", out)
 
+    def test_the_word_for_none_is_no_reason_for_drawing_in_a_covered_area(self):
+        self.draw("1b", lambda x, y: (60,) * 3 if 40 <= x < 60 and 150 <= y < 165 else None)
+        for own, reason in (("none", "none"), ("none", " None. "), ("không có", "Không có"), ("none", "!!")):
+            with self.subTest(reason=reason):
+                self.rec["none"] = own
+                for p in self.scene["panels"]:
+                    p.update(effects=own, text=own)
+                self.scene["panels"][1]["covered_reason"] = reason
+                self.one("covered areas", "1b")
+                self.assertIn("1b", self.approve(code=1)[0])
+                self.assertNotIn("approval", self.load())
+
+    def test_an_area_smaller_than_a_measured_pixel_is_not_called_clean(self):
+        self.draw("1b", lambda x, y: (60,) * 3 if y >= 150 else None)
+        self.rec["frame"]["covered"] = [{"name": "hairline", "box": [0, 1601, 1080, 1604]}]
+        out, _ = self.run_it("check", code=0)
+        self.assertRegex(out, r"NOT CHECKED +covered areas: 1b: hairline")
+        self.assertNotRegex(out, r"CLEAN +covered areas:")
+
+    def test_nothing_to_look_at_is_not_called_clean(self):
+        self.rec["script"] = []
+        self.first.update(lines=[], silent=True)
+        out, _ = self.run_it("check", code=0)
+        self.assertRegex(out, r"NOT CHECKED +lines:")
+        self.scene["panels"] = []
+        out, _ = self.run_it("check", code=1)
+        self.assertRegex(out, r"NOT CHECKED +silence:")
+
     def test_a_mark_in_a_covered_area(self):
         self.first["marks"] = [{"at": [10, 80], "text": "LAMPS"}]
         self.one("covered areas", "LAMPS")
@@ -279,12 +317,13 @@ class InputTests(StoryboardCase):
         def lang(r): r["language"] = 'en" onload="x'
         def kind(r): r["scenes"][0]["plan"][0]["kind"] = "script"
         def at(r): r["scenes"][0]["plan"][0]["at"] = ["<b>", 2]
+        def path_size(r): r["scenes"][0]["plan"][4]["size"] = 5
         def none(r): r["none"] = "-"
         def scenes(r): r["scenes"] = {}
         def surrogate(r): r["title"] = "\ud800"
         def approval(r): r["approval"] = {"by": "Ada"}
-        for change in (frame, nothing, twice, lines, number, order, area, label, lang, kind, at, none, scenes,
-                       surrogate, approval):
+        for change in (frame, nothing, twice, lines, number, order, area, label, lang, kind, at, path_size, none,
+                       scenes, surrogate, approval):
             for command in (["check"], ["page", "--out", self.path("p.html")]):
                 with self.subTest(change=change.__name__, command=command[0]):
                     self.rec = right_record()
@@ -303,7 +342,21 @@ class InputTests(StoryboardCase):
         os.mkfifo(self.path("storyboard.json"))
         self.run_it("check", code=2, save=False)
 
+    def test_a_number_too_large_to_write_back_is_refused(self):
+        self.approve()
+        for number in ("1e9999", "-1e9999"):
+            text = json.dumps(dict(self.rec, extra=0)).replace('"extra": 0', f'"extra": {number}')
+            with open(self.path("storyboard.json"), "w") as f:
+                f.write(text)
+            for command in (["check"], ["page", "--out", self.path("p.html")],
+                            ["approve", "--page", self.page_file, "--by", "Ada", "--words", YES]):
+                with self.subTest(number=number, command=command[0]):
+                    self.assertIn(number, self.run_it(*command, code=2, save=False)[1])
+            with open(self.path("storyboard.json")) as f:
+                self.assertEqual(f.read(), text)
+
     def test_a_picture_outside_the_films_folder(self):
+        self.run_it("page", "--out", self.page_file, code=0)
         private = os.path.join(self.root, "private.png")
         os.rename(self.path("panels/1b.png"), private)
         os.symlink(private, self.path("panels/link.png"))
@@ -314,7 +367,7 @@ class InputTests(StoryboardCase):
                 self.scene["panels"][1]["picture"] = name
                 self.refused("1b")
                 self.refused("1b", "page", "--out", self.path("p.html"))
-                self.refused("1b", "approve", "--by", "Ada", "--words", YES)
+                self.refused("1b", "approve", "--page", self.page_file, "--by", "Ada", "--words", YES)
 
 
 class PageTests(StoryboardCase):
@@ -351,6 +404,17 @@ class PageTests(StoryboardCase):
     def test_a_gap_is_shown_as_a_gap(self):
         self.first["sound"] = ""
         self.assertIn("not filled in", self.page())
+
+    def test_a_reason_is_shown_and_the_word_for_none_is_not(self):
+        self.first["covered_reason"] = "The film raises her"
+        self.assertIn("In a covered area", self.page())
+        self.first["covered_reason"] = "None"
+        self.assertNotIn("In a covered area", self.page())
+
+    def test_a_field_of_a_plan_item_that_it_does_not_use_is_ignored(self):
+        self.scene["plan"][0]["none"] = 5
+        self.scene["plan"][4]["size"] = [10, 10]
+        self.assertIn("Road", self.page())
 
     def test_text_never_becomes_markup(self):
         evil = '"><script src=https://x.example/a.js></script><img src=x onerror=alert(1)>\'</style>-->&lt;'
@@ -422,9 +486,65 @@ class PageTests(StoryboardCase):
 
 
 class ApprovalTests(StoryboardCase):
-    def approve(self):
-        self.run_it("approve", "--by", "Ada", "--words", YES, code=0)
+    def approve(self, **more):
+        res = super().approve(**more)
         self.rec = self.load()
+        return res
+
+    def test_a_change_after_the_page_is_not_approved(self):
+        def line(r): r["script"][0]["line"] = "Where is my lamp?"
+        def action(r): r["scenes"][0]["panels"][0]["action"] = "Ada looks away"
+        def light(r): r["scenes"][0]["light"] = "Night"
+        def order(r): r["scenes"][0]["panels"].reverse()
+        def title(r): r["title"] = "The found lamp"
+        def note(r): r["notes"] = ["The end is open."]
+        for change in (line, action, light, order, title, note):
+            with self.subTest(change=change.__name__):
+                self.rec = right_record()
+                self.run_it("page", "--out", self.page_file, code=0)
+                change(self.rec)
+                _, err = self.approve(code=2, page=False)
+                self.assertRegex(err, "write the page again.* show it")
+                self.assertNotIn("approval", self.load())
+        self.approve()
+
+    def test_a_picture_redrawn_or_removed_after_the_page_is_not_approved(self):
+        self.run_it("page", "--out", self.page_file, code=0)
+        self.draw("1a", lambda x, y: (60,) * 3 if x == 50 and 70 <= y < 90 else None)
+        self.approve(code=2, page=False)
+        os.remove(self.path("panels/1a.png"))
+        self.approve(code=2, page=False)
+        self.assertNotIn("approval", self.load())
+        self.draw("1a")
+        self.approve(page=False)
+
+    def test_an_approved_record_is_approved_again_with_the_same_page(self):
+        self.approve()
+        with open(self.page_file, "rb") as f:
+            before = f.read()
+        self.approve(page=False)
+        self.run_it("page", "--out", self.page_file, code=0)
+        with open(self.page_file, "rb") as f:
+            self.assertEqual(f.read(), before)
+
+    def test_it_needs_the_page_the_owner_read(self):
+        _, err = self.run_it("approve", "--by", "Ada", "--words", YES, code=2)
+        self.assertIn("--page", err)
+        self.run_it("page", "--out", self.page_file, code=0)
+        with open(self.page_file, encoding="utf-8") as f:
+            lines = f.read().split("\n")
+        pages = {"empty": "", "someone else's": "<!doctype html>\n<p>mine</p>",
+                 "without a fingerprint": "\n".join(lines[:2] + lines[3:])}
+        for name, text in pages.items():
+            with self.subTest(name):
+                with open(self.page_file, "w", encoding="utf-8") as f:
+                    f.write(text)
+                self.approve(code=2, page=False)
+        os.remove(self.page_file)
+        self.approve(code=2, page=False)
+        os.mkfifo(self.page_file)
+        self.approve(code=2, page=False)
+        self.assertNotIn("approval", self.load())
 
     def test_it_writes_the_approval_and_nothing_else(self):
         before = copy.deepcopy(self.rec)
@@ -437,13 +557,14 @@ class ApprovalTests(StoryboardCase):
 
     def test_it_refuses_a_finding(self):
         self.first["sound"] = ""
-        out, _ = self.run_it("approve", "--by", "Ada", "--words", YES, code=1)
+        out, _ = self.approve(code=1)
         self.assertIn("sound", out)
         self.assertNotIn("approval", self.load())
 
     def test_it_needs_a_name_and_words(self):
+        self.run_it("page", "--out", self.page_file, code=0)
         for by, words in (("", YES), ("Ada", " ")):
-            self.run_it("approve", "--by", by, "--words", words, code=2)
+            self.run_it("approve", "--page", self.page_file, "--by", by, "--words", words, code=2)
         self.assertNotIn("approval", self.load())
 
     def test_an_unchanged_storyboard_is_clean(self):
@@ -498,7 +619,7 @@ class ApprovalTests(StoryboardCase):
 class ShotTests(StoryboardCase):
     def setUp(self):
         super().setUp()
-        self.run_it("approve", "--by", "Ada", "--words", YES, code=0)
+        self.approve()
         self.rec = self.load()
 
     def shots(self, size="Medium, eye level", setting="The lamp stall, by the hook", notes="-", text=SHOTS):
@@ -516,7 +637,9 @@ class ShotTests(StoryboardCase):
         for more, words in (({"size": "Wide, eye level"}, "size"), ({"size": "Medium close-up, eye level"}, "size"),
                             ({"size": "Medium, low angle"}, "angle"), ({"size": "Medium"}, "angle"),
                             ({"setting": "Harbour"}, "setting"), ({"setting": "-"}, "setting"),
-                            ({"size": "Wide, eye level", "notes": "departs: -"}, "size")):
+                            ({"size": "Wide, eye level", "notes": "departs: -"}, "size"),
+                            ({"size": "Wide, eye level", "notes": "departs: none"}, "size"),
+                            ({"setting": "Harbour", "notes": "Departs: None."}, "setting")):
             with self.subTest(more=more):
                 self.one("shots", words, *self.shots(**more))
 
@@ -545,6 +668,18 @@ class ShotTests(StoryboardCase):
                 out, _ = self.run_it("check", *self.shots(text=text), code=0)
                 self.assertRegex(out, r"NOT CHECKED +shots:")
                 self.assertNotRegex(out, r"CLEAN +shots:")
+
+    def test_a_scene_without_a_place_leaves_no_setting_to_compare(self):
+        for place in ("none", "None", "***"):
+            with self.subTest(place=place):
+                self.rec.pop("approval", None)
+                self.scene["place"] = place
+                self.approve()
+                self.rec = self.load()
+                out, _ = self.run_it("check", *self.shots(setting="Harbour"), code=0)
+                self.assertRegex(out, r"NOT CHECKED +shots: 1a: .*setting")
+                self.assertNotRegex(out, r"CLEAN +shots:")
+                self.one("shots", "size", *self.shots("Wide, eye level"))
 
     def test_a_broken_row_is_found(self):
         self.one("shots", "cells", *self.shots(text=SHOTS + "| 3 | broken |\n"))

@@ -5,7 +5,7 @@
 ```bash
 python3 storyboard.py page storyboard.json --out storyboard.html
 python3 storyboard.py check storyboard.json [--shots SHOTS.md]
-python3 storyboard.py approve storyboard.json --by "Ada" --words "Yes, film it like this."
+python3 storyboard.py approve storyboard.json --page storyboard.html --by "Ada" --words "Yes, film it like this."
 ```
 
 ## Example
@@ -93,7 +93,7 @@ Each panel is one shot:
 | `effects`, `change` | Effects; the change to the next panel |
 | `text`, `marks` | Text on screen in words. `marks` is optional and places text on the picture: `at` is the left and top edge in percent of the picture, `small: true` is for a source line |
 | `sound` | Sound |
-| `covered_reason` | Optional. Why drawing in a covered area may stay. The page shows it to the owner |
+| `covered_reason` | Optional. Why drawing in a covered area may stay. The page shows it to the owner. The word for "none" is no reason |
 
 ### Plan from above
 
@@ -113,11 +113,11 @@ The plan is 100 wide and 60 high, seen from above. Each item has a `kind` and ma
 
 ## The page
 
-One HTML file with the pictures inside it, so it can be sent as it is. Nothing on it loads from the network, and text from the record is shown as text. `page` stops when a picture is missing. It does not overwrite a file it did not write unless `--force` is given, and never the record or a panel.
+One HTML file with the pictures inside it, so it can be sent as it is. It carries a fingerprint of the record and the pictures it shows, which `approve` compares. Nothing on it loads from the network, and text from the record is shown as text. `page` stops when a picture is missing. It does not overwrite a file it did not write unless `--force` is given, and never the record or a panel.
 
 ## The checks
 
-One line each: FOUND, CLEAN or NOT CHECKED. What a check lacks makes it NOT CHECKED, never CLEAN. Exit: 0 nothing found, 1 at least one FOUND, 2 usage, unreadable or invalid input.
+One line each: FOUND, CLEAN or NOT CHECKED. What a check lacks makes it NOT CHECKED, never CLEAN; so does having nothing to look at, such as a script without lines. Exit: 0 nothing found, 1 at least one FOUND, 2 usage, unreadable or invalid input. A number too large to be written back, such as `1e9999`, is invalid.
 
 | Check | Found |
 |---|---|
@@ -127,7 +127,7 @@ One line each: FOUND, CLEAN or NOT CHECKED. What a check lacks makes it NOT CHEC
 | `pictures` | a picture that is missing or cannot be read |
 | `shape` | a picture more than 1 % off the film's shape |
 | `colour` | a picture with colour |
-| `covered areas` | drawing, or the start of a mark, in an area of `frame.covered`, without a `covered_reason` |
+| `covered areas` | drawing, or the start of a mark, in an area of `frame.covered`, without a `covered_reason` that says why |
 | `approval` | a line, scene or panel changed, added, removed or moved since the approval |
 | `shots` | with `--shots`, a shot that departs from its approved panel and gives no reason |
 
@@ -137,7 +137,7 @@ A pixel has colour when its highest and lowest channel are more than 16 of 255 a
 
 ### Covered areas
 
-A pixel is drawing when it is at least 100 of 255 lighter or darker than the picture's median, which is its paper. An area holds drawing when that is more than 1 % of it. The script cannot tell a foot from the line of a floor: scenery drawn in strong lines is found too. If it may stay, say why in `covered_reason`. Faint lines, flat light grey and a small figure in a large area can pass, so look at the panels as well.
+A pixel is drawing when it is at least 100 of 255 lighter or darker than the picture's median, which is its paper. An area holds drawing when that is more than 1 % of it. The script cannot tell a foot from the line of a floor: scenery drawn in strong lines is found too. If it may stay, say why in `covered_reason`. An area smaller than one pixel of the picture as measured (540 pixels wide at most) is NOT CHECKED. Faint lines, flat light grey and a small figure in a large area can pass, so look at the panels as well.
 
 ### What the thresholds were measured on
 
@@ -158,12 +158,12 @@ The shot list is the table of `SHOTS.md` whose first column is `Shot`. A shot be
 
 - **Size** is read from the column that begins with `Shot size`; **angle** from the one that begins with `Angle` or `Camera angle`, or from the size column when its header names the angle. The first size, or angle, named in the cell counts. Write the words of the approved panel, in its language.
 - **Setting** is read from the column that begins with `Setting` and must hold the scene's `place`. Keep `place` short.
-- A departure has a reason when the `Notes` cell says `departs: ` and why. A shot without an approved panel needs one too.
+- A departure has a reason when the `Notes` cell says `departs: ` and why; the word for "none" is no reason. A shot without an approved panel needs one too.
 
-A column that is not there makes that part NOT CHECKED, and so does a panel that changed after the approval. A panel that no shot uses is not reported.
+A column that is not there makes that part NOT CHECKED, and so does a size, angle or place that says "none", and a panel that changed after the approval. A panel that no shot uses is not reported.
 
 ## The approval
 
-Run `approve` only after the owner has said yes to the page, with the owner's own words. It refuses while `check` finds anything. It writes into the record the name, the date, the words and a fingerprint of every script line, scene and panel, pictures included. A new approval replaces the old one. Titles of the film, notes and labels are not part of it.
+Run `approve` only after the owner has said yes to the page, with the owner's own words. `--page` names the page the owner read, as `page` wrote it. When the record or a picture is no longer what that page shows, `approve` refuses with exit 2: write the page again and show it. Anything in the record counts, the title, notes and labels included; only an earlier approval does not. It also refuses while `check` finds anything. It writes into the record the name, the date, the words and a fingerprint of every script line, scene and panel, pictures included. A new approval replaces the old one. The title of the film, notes and labels are not part of that fingerprint: `check` does not report a later change to them.
 
 The approval settles the story, the lines, the division into scenes and shots, the sizes and angles, and the settings. It does not settle pacing, voice, colour, the finished look of light and effects, or the design of the characters.

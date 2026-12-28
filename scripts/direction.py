@@ -25,6 +25,7 @@ import catalogue  # noqa: E402
 import director  # noqa: E402
 import reference  # noqa: E402
 import filmdocs  # noqa: E402
+from picturecheck import plain  # noqa: E402
 from shotlint import syllables  # noqa: E402
 
 DEFAULT_CAPS = ["code-2d", "screen-capture"]
@@ -913,7 +914,7 @@ def page(rec, cat):
     out = [MARKER, "", "# Creative direction", ""]
     out += [f"Director: {who['name']}, version {who['version']}", ""] if who else []
     if rec.get("manner") is not None:
-        out += [f"Narration manner, settled before the directions: {name(rec['manner'], sounds)}", ""]
+        out += [f"Narration manner, settled before the directions: {plain(cell(name(rec['manner'], sounds)))}", ""]
     out += ["## Brief", "", "| Question | Answer | Source |", "|---|---|---|"]
     brief = d_(rec.get("brief"))
     for k in BRIEF_FIELDS:
