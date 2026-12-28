@@ -1,13 +1,13 @@
 # Camera, light and colour with a reason
 
-Read this before the storyboard, and again when a picture looks right but says nothing. Each rule carries a tag: **[M]** measured in a study, **[C]** craft custom, **[J]** this plugin's own judgement. Every number here is a starting value, to be replaced by what the user has approved.
+Read this before the picture plan and the stills, and again when a picture looks right but says nothing. Each rule carries a tag: **[M]** measured in a study, **[C]** craft custom, **[J]** this plugin's own judgement. Every number here is a starting value, to be replaced by what the user has approved.
 
 ## Decide in this order
 
 1. **Purpose.** What does the viewer understand or feel at the end of this scene that they did not before? One line. Without it, choose nothing below.
 2. **Whose place.** Is the viewer beside the character, facing them, or looking on from outside?
 3. **What must be read**, and in what order: a face, a word, an object.
-4. **Camera**: height, distance, then lens.
+4. **Camera**: height, distance, then lens. With an approved sketched storyboard (the `storyboard` skill), shot size, angle and setting come from the scene's panels; choose the distance and lens that give them.
 5. **Light**: from where, how soft, how strong against the shadow, and what in the scene could cause it.
 6. **Colour**: what stays, what changes, what the accent means.
 7. **Go round once more.** Light or colour may ask for another angle. [C]
@@ -61,7 +61,7 @@ Each has a source the viewer can see or name, and the lit surfaces around it do 
 
 ## The picture plan
 
-One row for each scene, in `SPEC.md` under `## Look`, below a heading `### Picture plan`, so that the reviewer of each shot has it. Write it before the storyboard.
+One row for each scene, in `SPEC.md` under `## Look`, below a heading `### Picture plan`, so that the reviewer of each shot has it. Write it before the stills, from the approved panels when there are any.
 
 | Scene | Purpose | Camera: place, height, distance, lens | Main light: from, softness, colour, cause | Contrast; subject against ground | Shadows; effects and their source | Colours; what the accent means | Changed from the last scene, and why |
 |---|---|---|---|---|---|---|---|

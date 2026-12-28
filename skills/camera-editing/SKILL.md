@@ -21,11 +21,18 @@ Read the whole rulebook once before the first of these steps in a film, then ret
 ## How to apply it
 
 1. Take project values from the project's profile: its approved layout grid, caption limits, banned camera terms and shot-size words. The profile's grid is the rule for every frame; the rulebook's stricter vertical band is a P2 warning only. When the film has a director (the `director` skill), read its `Camera` rules too: its fixed rules come before this rulebook's advice, and where one breaks a P0 or P1 here, write the director's rule id as the reason.
-2. For each shot in the shot list, record what the rulebook checks: shot size, angle, the move and its motive, screen direction (and the isometric azimuth if the scene uses one), duration, on-screen text, and any transition. When `SPEC.md` has a picture plan, take the angle, distance and lens from the scene's row; without one, write it first with `../creative-direction/references/cinematography.md`, which says how to choose them.
-3. Cite rules by id (for example `A3`, `F28`) when you explain a choice or a deviation. A deliberate break of a rule is written into the shot list with its reason.
-4. Grade each problem with the rulebook's severity: P0 blocks hand-off, P1 is a measurable rule broken, P2 is advice.
+2. When the film has an approved `storyboard.json` (the `storyboard` skill), the shot list starts from its panels. Name each shot's panel in a `Panel` column unless the shot has the panel's name, and begin the shot size, angle and `Setting` cells with the panel's and the scene's own words; a word the profile asks for may follow in brackets. Then run, from this skill folder:
 
-The step is done when every shot row carries the fields in step 2 and every P0 and P1 you can see is fixed or written down with its reason.
+   ```
+   python3 ../storyboard/scripts/storyboard.py check FILM_DIR/storyboard.json --shots FILM_DIR/SHOTS.md
+   ```
+
+   A shot that departs from its panel says `departs: ` and why in its `Notes`; tell the owner about each one.
+3. For each shot in the shot list, record what the rulebook checks: shot size, angle, the move and its motive, screen direction (and the isometric azimuth if the scene uses one), duration, on-screen text, and any transition. When `SPEC.md` has a picture plan, take the distance and lens from the scene's row, and the angle too when there is no approved panel; without one, write it first with `../creative-direction/references/cinematography.md`, which says how to choose them.
+4. Cite rules by id (for example `A3`, `F28`) when you explain a choice or a deviation. A deliberate break of a rule is written into the shot list with its reason.
+5. Grade each problem with the rulebook's severity: P0 blocks hand-off, P1 is a measurable rule broken, P2 is advice.
+
+The step is done when every shot row carries the fields in step 3, the check in step 2 reports nothing FOUND, and every P0 and P1 you can see is fixed or written down with its reason.
 
 ## Who checks what
 

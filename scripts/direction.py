@@ -300,6 +300,8 @@ class Checker:
         r = self.rec
         if r.get("director") is not None and not director_of(r):
             self.add("shape", "director", "'director' must be {name: <director name>, version: <whole number>}")
+        if r.get("manner") is not None and not text(r["manner"]):
+            self.add("shape", "manner", "'manner' must be a manner's id or 'none'; leave it out when none is settled yet")
         for k in TOP_KEYS:
             if k not in r:
                 self.add("shape", "record", f"add the key '{k}'")
@@ -515,6 +517,9 @@ class Checker:
             for s in parts:
                 for r in removal_reasons(s, self.rec, caps, self.block):
                     self.add("parts", did, f"{s['kind']} {s['id']}: {r}; choose another")
+            settled = self.rec.get("manner")
+            if text(settled) and d.get("manner") != settled:
+                self.add("parts", did, f"manner {d.get('manner')!r}, but the film's is settled as {settled!r}; use that one")
             for kind in ("manner", "music", "effects"):
                 v = d.get(kind)
                 if kind == "music" and isinstance(v, dict):
@@ -634,14 +639,16 @@ class Checker:
             self.add("alternatives", "directions", f"{len(props)} proposals; keep three at most")
         if len(props) == 1 and not text(self.rec.get("single_reason")):
             self.add("alternatives", "single_reason", "one proposal alone needs 'single_reason': why no other fits")
+        # A manner settled before the directions is shared by all of them, so it neither parts them nor makes them alike.
+        keys = ("music", "pace") if text(self.rec.get("manner")) else ("manner", "music", "pace")
         for i, a in enumerate(props):
             for b in props[i + 1:]:
                 pair = f"{a.get('id')} {b.get('id')}"
                 if a.get("look") == b.get("look"):
                     self.alike(pair, "the proposals have the same look", "change the look of one")
-                if json.dumps([a.get(k) for k in ("manner", "music", "pace")], sort_keys=True) == \
-                        json.dumps([b.get(k) for k in ("manner", "music", "pace")], sort_keys=True):
-                    self.alike(pair, "the proposals have the same manner, music and pace",
+                if json.dumps([a.get(k) for k in keys], sort_keys=True) == \
+                        json.dumps([b.get(k) for k in keys], sort_keys=True):
+                    self.alike(pair, f"the proposals have the same {', '.join(keys[:-1])} and {keys[-1]}",
                                "change at least one of them")
 
     # -- reference
@@ -905,6 +912,8 @@ def page(rec, cat):
     who = director_of(rec)
     out = [MARKER, "", "# Creative direction", ""]
     out += [f"Director: {who['name']}, version {who['version']}", ""] if who else []
+    if rec.get("manner") is not None:
+        out += [f"Narration manner, settled before the directions: {name(rec['manner'], sounds)}", ""]
     out += ["## Brief", "", "| Question | Answer | Source |", "|---|---|---|"]
     brief = d_(rec.get("brief"))
     for k in BRIEF_FIELDS:

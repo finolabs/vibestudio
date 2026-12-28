@@ -5,7 +5,19 @@ description: Propose a film's creative direction from its goal and content - gra
 
 # Creative direction
 
-A **direction** is one whole: picture, colour, motion, music, sound effects, narration and cast that agree with each other. You interview the user, read the content, and propose two or three directions **in words**. The user keeps one or two, and that settles the narration manner, before the script is written.
+A **direction** is one whole: picture, colour, motion, music, sound effects, narration and cast that agree with each other. You interview the user, read the content, and propose two or three directions **in words**. The user keeps one or two.
+
+**The order of a film**, and what the user approves at each step:
+
+| Step | Where | The user approves |
+|---|---|---|
+| 1. Interview, reading the content | Sections 1 and 2 | - |
+| 2. Two or three storylines, each with its narration manner | `storyboard` skill | One storyline, in words |
+| 3. Script and sketched storyboard | `storyboard` skill | The page |
+| 4. Look, colour, motion, music, sound effects, cast | Sections 3 to 6 | One or two directions, in words |
+| 5. Picture plan, then stills | Section 6 | The plan, with the stills |
+
+So after section 2, a film whose story or script is still open goes to the `storyboard` skill, and comes back here with an approved page. Go straight on to section 3 when its script is approved, when the user asks only for the direction, or when "When not to use it" in that skill applies; the narration manner is then settled here, with the direction, before the script is written.
 
 Everything you learn and propose goes into one file, `direction.json` in the film's folder. Read `references/record.md` before you write it.
 
@@ -13,7 +25,7 @@ Scripts are in `../../scripts/` from this skill folder (standard library Python 
 
 This version ends at the approval in words. Stills, motion clips, voice and music samples, and casting the voices are not built yet: say so when you hand over.
 
-**A director.** When the user or the project's instructions name one, read it first with the `director` skill, and write its name and version in the record's `director`. Skip the questions its approved rules answer and give `director.<rule id>` as the source. Every direction you propose keeps its fixed rules; the directions differ in what it leaves open, for example whom the story follows, its place, how it opens, the pace; they may share a look, a manner or music that it settles. Do not invent a variant only to make them differ. Write a look the catalogue lacks once, as a local look, and let the directions share it. When no catalogue music has the director's instrument, take the nearest id and name the instrument in the text. When its elements need something the studio is not said to have, such as `code-3d`, add it under `have`. A direction that departs from a `default` rule says so in its trade-off. A look that a director carries as elements is kept, and the catalogue serves the rest.
+**A director.** When the user or the project's instructions name one, read it first with the `director` skill, and write its name and version in the record's `director`. Skip the questions its approved rules answer and give `director.<rule id>` as the source. Every direction you propose keeps its fixed rules; the directions differ in what it leaves open, for example whom the story follows, its place, how it opens (all three settled already when there is an approved storyboard), the pace; they may share a look, a manner or music that it settles. Do not invent a variant only to make them differ. Write a look the catalogue lacks once, as a local look, and let the directions share it. When no catalogue music has the director's instrument, take the nearest id and name the instrument in the text. When its elements need something the studio is not said to have, such as `code-3d`, add it under `have`. A direction that departs from a `default` rule says so in its trade-off. A look that a director carries as elements is kept, and the catalogue serves the rest.
 
 ## 1. Interview
 
@@ -46,6 +58,8 @@ Ask yourself one question about the example story: would this audience recognise
 
 **Product screens come from captures.** For a product that exists, ask for captures, or make them when you have access. A look that redraws the interface follows a named capture: it may leave things out and adds nothing. With no capture, or for a product that does not exist yet, the screen is a placeholder with a visible label. The label is for drafts only: in the finished film each placeholder has become a capture, or an invented screen that claims no real product.
 
+After an approved storyboard, go through the three lists again: the turns and the speakers come from its script.
+
 Done when every item, turn and speaker is in the record and every `ui` item has its capture or its placeholder mark.
 
 ## 3. Filter, then argue
@@ -59,7 +73,7 @@ It prints the looks, formats and techniques that remain, and those removed with 
 Write the directions from what remains:
 
 1. **Start from the turns, not from a style.** For each direction, decide what the viewer should feel at each turn and what makes them feel it. The look, the manner and the music follow from that idea.
-2. **Make real alternatives.** Each pair differs in look **and** in manner, music or pace. They should answer the goal in different ways, so that choosing between them is a choice about the film. When the content supports only one good direction, propose one and say why in `single_reason`. With a director, the pair may share what the director settles.
+2. **Make real alternatives.** Each pair differs in look **and** in manner, music or pace. They should answer the goal in different ways, so that choosing between them is a choice about the film. When the record has a settled `manner`, every direction uses it, and each pair differs in look **and** in music or pace. When the content supports only one good direction, propose one and say why in `single_reason`. With a director, the pair may share what the director settles.
 3. **Fill one table for all senses.** Colour, music and acting are columns of the same turns. A turn where one changes and another stays still needs its reason in that cell.
 4. **Take the sound material from the look.** The effects palette shares a material word with it.
 5. **Write down what is seen and heard.** "Ink-blue ground, one amber accent that marks the next step" can be judged; "modern and engaging" cannot. The same holds for acting: say how the line is spoken, not that it is emotional.
@@ -97,19 +111,21 @@ Tell the user, in their language and without catalogue ids, for each direction: 
 
 Ask which one or two directions to keep. Directions kept together share one narration manner, because the script is written in it.
 
+An approved storyboard is not reopened here: its story, lines, shots, sizes, angles and settings hold in every direction. When a direction needs one of them changed, say so in its trade-off; the change goes through the `storyboard` skill.
+
 **When the user mixes parts**, record the mix as a new direction with `mixed_from`, and run the check. Name each clash in one sentence and propose the smallest change that removes it. The user may keep the clash.
 
 ## 6. Write the choice down
 
 1. `kept` in the record, and the check again.
 2. `BRIEF.md`: goal, audience, the one thing to remember, deliverables and sources, in the project's template when it has one.
-3. One row in `DECISIONS.md` for the direction and one for the narration manner, each with its reason and the user's words.
+3. One row in `DECISIONS.md` for the direction and one for the narration manner unless it has one already, each with its reason and the user's words.
 
-When the script is written, draft its lines in the film's own language and read them aloud before showing them; never translate a draft. Then read `references/slop-signs.md` and fix every sign in the script and the storyboard before the user sees them. The script rows that introduce the approved terms go into the terms table `film-qc` reads.
+When the script is written here, without the `storyboard` skill, draft its lines in the film's own language and read them aloud before showing them; never translate a draft. Then read `references/slop-signs.md` and fix every sign in the script before the user sees it. With or without that skill, the script rows that introduce the approved terms go into the terms table `film-qc` reads.
 
-After the script and before the storyboard, read `references/cinematography.md` and write the picture plan into `SPEC.md`: for each scene its purpose, camera, light, shadow and colour, and why anything changes. Show the user the plan with the storyboard, in their words and not in lens numbers.
+After the script and the direction, and before the stills, read `references/cinematography.md` and write the picture plan into `SPEC.md`: for each scene its purpose, camera, light, shadow and colour, and why anything changes. With an approved storyboard, each row starts from its scene's panels. Show the user the plan with the stills, in their words and not in lens numbers.
 
-Done when the check exits 0 with `kept` filled and both files are written. Tell the user what comes next: the script in the chosen manner, and later the stills and samples this version does not make.
+Done when the check exits 0 with `kept` filled and both files are written. Tell the user what comes next: the script in the chosen manner when there is none yet, and later the stills and samples this version does not make.
 
 ## A film to follow
 

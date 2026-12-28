@@ -2,7 +2,7 @@
 
 **Agents catch a film's defects before the owner does.**
 
-A plugin for making narrated, code-rendered films with Claude Code, Codex or Antigravity. It proposes a creative direction in words, reads the narration into a checked take, brings camera and editing rules, checks shot lists, rendered shots, rebuilt films and the finished file, and reviews finished videos. Your project renders the film. Scripts enforce measurable checks through exit codes, and reviewer judgments are advisory.
+A plugin for making narrated, code-rendered films with Claude Code, Codex or Antigravity. It has you review the script as a rough sketched comic, proposes a creative direction in words, reads the narration into a checked take, brings camera and editing rules, checks shot lists, rendered shots, rebuilt films and the finished file, and reviews finished videos. Your project renders the film. Scripts enforce measurable checks through exit codes, and reviewer judgments are advisory.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-supported-blue)](#claude-code)
@@ -13,6 +13,7 @@ Status: 0.5.0. The [table below](#what-was-proven-and-what-was-not) says what it
 
 ## What you get
 
+- **`storyboard`** takes a film from its brief to an approved script: storylines in a few sentences, then one page with a grey sketch for each shot, its line and what happens in it. `storyboard.py` builds the page, checks it, records your approval, and later lists the shots that depart from it. It does not draw: image agents you name do, or your coding agent draws simple shapes.
 - **`creative-direction`** proposes two or three whole directions for a film (look, colour, motion, music, sound effects, narration manner, who speaks) from your goal and content, checks them and records them in `direction.json`. It proposes in words only: it makes no stills, motion clips, music or voice samples.
 - **`voice`** reads the whole script in one Gemini text-to-speech call with one acting direction per chapter, after a one-line sample on the free key. It checks the take with a local Whisper, then Gemini on the doubtful sentences only, and ends with a list for a person to hear. It can also change one sentence of a finished take, moving later words only when the pauses cannot hold the difference. You choose the voice, accent, gender and tone; there are no defaults, and a take is never overwritten.
 - **`camera-editing`** holds forty-one camera and editing rules. Each carries a tag for how well it is sourced; half have numbers, and about half name no source. `film-qc` measures some of them; the rest are for whoever plans or reviews the shots.
@@ -24,6 +25,18 @@ Status: 0.5.0. The [table below](#what-was-proven-and-what-was-not) says what it
   - the finished file against your delivery targets: codecs, frame size, faststart, length, loudness, true peak (`delivery.py`).
 - **`director`** keeps what you settled about your films, as rules, reusable elements, design tokens and approved references, in a folder on your own machine, so that the next film starts from it. The plugin contains no director; it helps you declare one from a finished film, an interview or a reference film.
 - **`video-review`** audits a finished video for its goal and platform and gives a short ranked list of changes, each with a time, evidence and the cheapest fix. After you choose, it applies cuts, a subtitle track, music and loudness to a copy.
+
+### The order of a film
+
+| Step | Skill | You approve |
+|---|---|---|
+| 1. Interview and reading your content | `creative-direction` | - |
+| 2. Two or three storylines, each with its narration manner | `storyboard` | One storyline, in words |
+| 3. Script and sketched storyboard | `storyboard` | The page: story, lines, shots, angles, settings |
+| 4. Look, colour, motion, music, sound effects, cast | `creative-direction` | One or two directions, in words |
+| 5. Picture plan, then the stills your project renders | `creative-direction`, `camera-editing`, `film-qc` | The plan and the stills |
+
+Steps 2 and 3 are optional. Without them the narration manner is settled in step 4, before the script.
 
 ## Install at a glance
 
@@ -53,6 +66,7 @@ See [Install](#install) for how to check the install.
 
 | Part | Tried on real films | Not proven |
 |---|---|---|
+| `storyboard` | One film of 2 minutes 43 seconds: 25 panels, all drawn by one image agent, approved by one owner after two panels were changed | Another film or owner, several image agents on one film, panels drawn as simple shapes, an agent that follows the skill's text alone |
 | `creative-direction` | No: two synthetic briefs, whose directions the maintainer accepted | A whole film made from one of its directions |
 | `voice`: read and check | No: tests with recorded answers and a stand-in for Whisper | The local Whisper step on a real take |
 | `voice`: change one line | One line of a real take remade, with no later sound moved | A sentence the pauses cannot hold; nobody has listened to a join yet |
@@ -89,7 +103,7 @@ See [Install](#install) for how to check the install.
 4. Verify the installation appears in the list. Check the skills in the installed folder and run `python3 skills/film-qc/scripts/shotlint.py --help` from that folder.
 5. Tell the user which profile file the checks will use and give them the first prompt from [Start here](#start-here).
 
-Done when the host lists Vibestudio, the installed folder contains all six skills, and the shot-list help command runs. On Claude Code and Antigravity also check for the `qc-critic` agent.
+Done when the host lists Vibestudio, the installed folder contains all seven skills, and the shot-list help command runs. On Claude Code and Antigravity also check for the `qc-critic` agent.
 
 ## Skills
 
@@ -99,6 +113,7 @@ Done when the host lists Vibestudio, the installed folder contains all six skill
 | `creative-direction` | Propose looks, motion, sound and narration that serve a film's goal. |
 | `film-qc` | Check the shot list, a rendered shot, two builds or a finished file. |
 | `director` | Declare, check, use and update your own folder of film rules, elements and references. |
+| `storyboard` | Review a film's story and script as a sketched comic before its look is chosen, or change or approve a panel page. |
 | `video-review` | Review a finished video for its goal and platform, then apply selected fixes to a copy. |
 | `voice` | Record or check a narrated take, or replace one sentence. |
 
@@ -153,7 +168,7 @@ agy plugin list
 
 ### Single-skill use
 
-Only `camera-editing` works as a folder copied on its own. The other five skills use scripts the plugin shares, so install the whole plugin for them.
+Only `camera-editing` works as a folder copied on its own. The other six skills use scripts the plugin shares, so install the whole plugin for them.
 
 Review the catalog or repository source before installing scripts an agent can run. Check that the host lists Vibestudio, then verify the installed files with the steps above.
 
@@ -170,9 +185,9 @@ These commands send something to a model provider, always Google's Gemini API wi
 
 On a free key the provider may use what you send to improve its products. The scripts read the key inside the process and never print it. Every other script works on this machine only, except that `uv` may download Python and packages the first time the local Whisper step runs. A script opens a film, clip, still or take only as one local media file: a web address or a playlist given in its place is refused.
 
-The agent itself is a model: what it reads (your documents, contact sheets, frames, the review packet) goes to the model provider of the host you run it in. `film-qc` is for films, profiles and sheet folders you made yourself or got from someone you trust. It refuses a render that is a link, or lies behind one in the film folder, and a film document that is a link, passes through one, or resolves outside the film folder; a linked model sheet is left out. `video-review` asks before it sends a film's frames or sound to any other service.
+The agent itself is a model: what it reads (your documents, contact sheets, frames, the review packet) goes to the model provider of the host you run it in. `film-qc` is for films, profiles and sheet folders you made yourself or got from someone you trust. It refuses a render that is a link, or lies behind one in the film folder, and a film document that is a link, passes through one, or resolves outside the film folder; a linked model sheet is left out. `video-review` asks before it sends a film's frames or sound to any other service, and `storyboard` before it sends a film's text or pictures to an image agent or a reader of another provider.
 
-The checks never write to the film they read. `voice` writes into the take folder and the billing file you name; the other scripts write only where you point them. A take folder, a take's file, an output folder or file of the frame critic, and an audition's `measure.json` are refused when they are symbolic links; so is a folder below the output when an audition reads samples. `director.py` writes only the `director.md` of a new director, under `~/.vibestudio/directors/` or the folder you name, and never runs a file it finds there.
+The checks never write to the film they read. `voice` writes into the take folder and the billing file you name; `storyboard.py approve` writes the approval into the film's `storyboard.json`; the other scripts write only where you point them. A take folder, a take's file, an output folder or file of the frame critic, and an audition's `measure.json` are refused when they are symbolic links; so is a folder below the output when an audition reads samples. `director.py` writes only the `director.md` of a new director, under `~/.vibestudio/directors/` or the folder you name, and never runs a file it finds there.
 
 For local storage, provider use and how to avoid Gemini calls, see [Privacy](PRIVACY.md).
 

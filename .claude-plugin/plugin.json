@@ -3,7 +3,7 @@
   "name": "vibestudio",
   "displayName": "Vibestudio",
   "version": "0.5.0",
-  "description": "Make narrated, code-rendered films with agents: creative direction in words, narration, shot-list and frame checks, build compare, delivery check, video review.",
+  "description": "Make narrated, code-rendered films with agents: sketched storyboard, creative direction in words, narration, shot-list and frame checks, build compare, delivery check, video review.",
   "author": {
     "name": "FINOLABS",
     "url": "https://github.com/finolabs"

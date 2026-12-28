@@ -4,6 +4,16 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ## [Unreleased]
 
+### Added
+
+- `storyboard`, a new skill, and `storyboard.py`: storylines in a few sentences, then the script as one page of grey sketches with the lines and descriptions, a fresh reader, and the owner's approval. `page` writes the page; `check` finds gaps, missing or coloured pictures, a wrong shape, drawing in covered areas and what changed since the approval, and with `--shots` the shots that depart from their approved panel; `approve` records the owner's yes. Tried on one film with 25 panels and one owner.
+- `direction.json`: an optional `manner`, the narration manner settled before the directions. Every direction then uses it, and sharing it does not make two directions alike. A record without it gives the same results as before.
+
+### Changed
+
+- The order of a film: storyline and narration manner, then script and sketched storyboard, then the creative direction. `creative-direction` still settles the manner itself when the storyboard is skipped.
+- The picture plan is written before the stills, after the direction, and starts from the approved panels; so does the shot list in `camera-editing`. `film-qc` compares the shot list with them.
+
 ## [0.5.0] - 2026-12-29
 
 ### Added

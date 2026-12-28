@@ -753,5 +753,60 @@ class Director(Base):
         self.assertIn('(director.D2: "rule D2 of the director")', out)
         self.assertNotIn("Director:", self.shown(record()))
 
+
+class SettledManner(Base):
+    """The optional field 'manner': the narration manner approved before the directions."""
+
+    def settled(self, **second):
+        rec = dict(record(), manner="friend")
+        rec["directions"][1].update(dict({"manner": "friend"}, **second))
+        return rec
+
+    def test_every_direction_uses_it(self):
+        self.assertEqual(self.check(self.settled())[1]["problems"], [])
+        res = self.assertRed(dict(record(), manner="friend"), "parts")
+        self.assertEqual([p["where"] for p in res["problems"]], ["b"])
+
+    def test_a_mix_uses_it_too(self):
+        rec = self.settled()
+        rec["directions"].append(dict(direction("c", "ui-look", "teacher", "calm-music", "calm"), mixed_from=["a", "b"]))
+        self.assertRed(rec, "parts")
+
+    def test_sharing_it_does_not_make_two_directions_alike(self):
+        for change in ({"pace": "calm"}, {"pace": "quick", "music": "song"}):
+            with self.subTest(change):
+                self.assertNotIn("alternatives", self.rules(self.settled(**change)))
+        res = self.assertRed(self.settled(pace="quick"), "alternatives")
+        self.assertIn("the same music and pace", res["problems"][0]["message"])
+
+    def test_none_and_wrong_values(self):
+        rec = dict(record(), manner="none")
+        for d in rec["directions"]:
+            d.update(manner="none", cast=[])
+            for c in d["turns"].values():
+                c["acting"] = {}
+        self.assertEqual(self.check(rec)[1]["problems"], [])
+        for bad in ("", 3, ["friend"]):
+            with self.subTest(bad):
+                self.assertRed(dict(record(), manner=bad), "shape")
+        rec = self.settled(manner="no-such-manner")
+        rec["directions"][0]["manner"] = rec["manner"] = "no-such-manner"
+        self.assertRed(rec, "parts")
+
+    def test_without_it_nothing_changes(self):
+        for rec in (record(), self.settled(pace="quick")):
+            rec.pop("manner", None)
+            self.assertEqual(self.check(rec), self.check(dict(rec, manner=None)))
+        self.assertIn("the same manner, music and pace", self.check(rec)[1]["problems"][0]["message"])
+
+    def test_show_prints_it(self):
+        path = os.path.join(self.film, "direction.json")
+        for rec, there in ((self.settled(), True), (record(), False)):
+            self.write(path, rec)
+            code, out, err = self.run_cmd("show", "--record", path, "--data", self.data)
+            self.assertEqual(code, 0, err)
+            self.assertEqual("Narration manner, settled before the directions: Friend" in out, there)
+
+
 if __name__ == "__main__":
     unittest.main()

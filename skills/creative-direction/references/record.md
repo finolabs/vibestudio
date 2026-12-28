@@ -72,13 +72,14 @@ The example is shortened: a real record has two or three directions, or a `singl
 ## Fields
 
 - **`director`**: optional: the director the film follows, `{"name": "…", "version": 1}`, with the name of its folder and the `Version` of its `director.md`. The checks do not look for the folder.
+- **`manner`** of the record itself: optional: the narration manner settled before the directions, with the storyline (the `storyboard` skill): a catalogue id or `none`, as in `"manner": "storyteller"`. Every direction, a mix too, then has the same `manner`. Without the field, or with `null`, each direction proposes its own.
 - **`must_show.kind`**: `ui`, `data`, `people`, `place`, `object`, `process`, `idea`, `real-footage`. **`carried_by`**: one or more of `picture`, `text`, `narration`. A `ui` item has a `screen`: `{"capture": "<file>", "use": "as-is"}`, `{"capture": "<file>", "use": "redraw"}` or `{"placeholder": true}`.
 - **`have`**: what the user already has. `supplies` lists the capabilities it adds: `code-2d`, `code-3d`, `character-rig`, `generated-images`, `screen-capture`, `live-footage`, `physical-animation`. Photographs of real people and places count as `live-footage`; say in `kind` that they are photos, and then leave out formats that need moving film. Nothing at all is `[]` with its source.
 - **`speakers`**: the narrator has the id `narrator`. Every other id is a character.
 - **`turns`**: three to eight. `speaking` lists who speaks in the turn; the list may be empty.
 - **`directions`**: one to three proposals, plus any mixes. One proposal alone needs `single_reason`. `recommended` names one of them.
 - **`pace`**: `calm`, `medium`, `quick`.
-- **`manner`**, **`effects`**: a catalogue id or `none`. With `manner: none` the narrator has no acting and no cast entry in that direction.
+- **`manner`**, **`effects`** of a direction: a catalogue id or `none`. With `manner: none` the narrator has no acting and no cast entry in that direction.
 - **`music`**: a catalogue id, `none`, or the user's own track: `{"file": "…", "vocals": false}`.
 - **`cast`**: one entry for each speaker who speaks in some turn. `accent: null` means "not decided yet"; an accent needs an `accent_source`, and `assumed` is not one.
 - **`contrasts`**: a clash the film wants: `{"rule": "<rule id>", "turn": "t1", "reason": "…"}`; `turn` is `null` for a rule that is not about one turn.
@@ -107,8 +108,8 @@ With exactly one film to follow, one direction has `"follows": "r1"`, or `not_fo
 | `cells` | A turn without its colour, its music, or the acting of someone who speaks in it | No |
 | `cast` | A speaker without a cast entry, an entry without age or temperament, an accent without a source | No |
 | `reasons` | No reason, a reason that points to nothing in the record, no trade-off | No |
-| `parts` | An unknown id, more than one format or three techniques, a banned part, a part whose needs nothing supplies, a look rated `poor` for an item its picture must carry | No |
-| `alternatives` | Two proposals with the same look, or with the same manner, music and pace; after the user keeps some: kept directions with the same look or with different manners. With a `director` in the record, a shared look, or a shared manner, music and pace, is only a note: the director may settle them | No |
+| `parts` | An unknown id, more than one format or three techniques, a banned part, a part whose needs nothing supplies, a manner other than the record's own `manner`, a look rated `poor` for an item its picture must carry | No |
+| `alternatives` | Two proposals with the same look, or with the same manner, music and pace. With a `manner` in the record, sharing it does not count, and only music and pace are compared. After the user keeps some: kept directions with the same look or with different manners. With a `director` in the record, a shared look, or a shared manner, music and pace, is only a note: the director may settle them | No |
 | `reference` | A film to follow with an item missing or unmarked, or one such film that nothing follows and no reason why | No |
 | `shape` | The record is not in the form above | No |
 | `screens`, `shown`, `still-check` | Stage `show` only: a `ui` item without a capture file or placeholder; a missing still, sample or motion clip; stills unchecked, changed or with an open fault | No |

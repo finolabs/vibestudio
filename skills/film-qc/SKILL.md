@@ -19,6 +19,16 @@ python3 scripts/shotlint.py --film FILM_DIR --profile PROFILE [--step N] [--json
 
 It reads `SHOTS.md` and `ASSETS.md`, and the files the profile's `script` and `terms` blocks name. Pass `--step 11` once shots are being built (any number from 11 up does the same): unapproved assets and **new** items then become P0. Exit 0 means no P0, 1 means at least one P0, 2 means bad usage or an unreadable file. Fix every P0 in the shot list (or get the missing approval) before building the shot. Report P1 items to whoever owns the shot list; P2 items are notes.
 
+When the film has an approved `storyboard.json` (the `storyboard` skill), also compare the shot list with its panels:
+
+```
+python3 ../storyboard/scripts/storyboard.py check FILM_DIR/storyboard.json --shots FILM_DIR/SHOTS.md
+```
+
+It lists each shot whose size, angle or setting departs from its approved panel without a reason, and whatever changed since the approval. Settle every FOUND before building the shot; report NOT CHECKED as that.
+
+What `shotlint.py` reports, among others:
+
 - `lineOverrun` (P1, rule `F29`): a script row's narration needs more seconds at the profile's speaking rate than its shots last, or the row has no shot. Needs the profile's `script` block and the film's script file.
 - `terms` (P1): an invented name in the terms table has no standard term or script row, the script row does not exist, or its narration does not say the term. Needs the profile's `terms` and `script` blocks and both files.
 - `crossesAxis` (P1, rules `B5`–`B8`): a declared screen direction or azimuth changes between consecutive shots and neither shot's Notes mark a deliberate axis break.
@@ -52,7 +62,7 @@ python3 scripts/picturecheck.py file FILM
 
 Each check says FOUND, CLEAN or NOT CHECKED. NOT CHECKED means that an input or a limit is missing: report it as that, never as passed. Exit 0 means nothing was found, 1 at least one FOUND, 2 bad usage or an unreadable file. Read `references/picture.md` before you set a limit or doubt a number: it says how few frames the thresholds were measured on, and when each check is NOT CHECKED.
 
-- `plan`, before the storyboard is shown: a scene without a row (needs `--scenes`), an empty cell, a change without a reason.
+- `plan`, before the stills are shown: a scene without a row (needs `--scenes`), an empty cell, a change without a reason.
 - `frame`, on a still: the share of clipped white and crushed black. With `--mask`, a picture of the same shape with the subject white on black, both are measured on the subject, and so are its colour against its sheet (needs `--colour`) and its lightness against the ground around it. Only the colour has a built-in threshold. Burnt light is measured, not judged, unless you give the film's own limit, taken from an approved frame of the same kind of file.
 - `patch`, once for each way of exporting: write the patch, put it through the film's own export, compare. It finds colours that the export moved, such as pixels that do not match their colour tags. A video is CLEAN only with all its colour tags (an RGB video needs no range tag), and only for BT.709 primaries with a BT.709 or sRGB transfer; otherwise a colour is NOT CHECKED, or FOUND when a tag is missing and the colour is off.
 - `file`, on the finished file: colour tags that are missing or contradict each other, and a range that is not limited.
@@ -82,7 +92,7 @@ When the film has a director (the `director` skill), each element that is seen i
 - At most two fix rounds per shot. After the second, hand the clip over with its latest `REVIEW-<shot>.md`; the remaining findings travel with the clip and the owner decides.
 - P1 findings are fixed when cheap, otherwise listed in the hand-off. P2 findings are advice.
 - The reviewer judges; it does not edit. Whoever made the shot applies fixes.
-- Before the owner sees stills, put them beside the approved sample for light, colour and lens, and say what the stills decide and what they do not.
+- Before the owner sees stills, put them beside the approved sample for light, colour and lens, and beside their approved panels when there are any, and say what the stills decide and what they do not.
 - When a prop fails twice for its shape, change what it does, not its shape again.
 - When the film is whole, read every text on screen once against `references/slop-signs.md` in the `creative-direction` skill.
 
