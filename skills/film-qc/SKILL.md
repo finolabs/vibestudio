@@ -54,7 +54,7 @@ Each check says FOUND, CLEAN or NOT CHECKED. NOT CHECKED means that an input or 
 
 - `plan`, before the storyboard is shown: a scene without a row (needs `--scenes`), an empty cell, a change without a reason.
 - `frame`, on a still: the share of clipped white and crushed black. With `--mask`, a picture of the same shape with the subject white on black, both are measured on the subject, and so are its colour against its sheet (needs `--colour`) and its lightness against the ground around it. Only the colour has a built-in threshold. Burnt light is measured, not judged, unless you give the film's own limit, taken from an approved frame of the same kind of file.
-- `patch`, once for each way of exporting: write the patch, put it through the film's own export, compare. It finds colours that the export moved, such as pixels that do not match their colour tags. A video is CLEAN only with all its colour tags, and only for BT.709 primaries with a BT.709 or sRGB transfer; otherwise a colour is NOT CHECKED, or FOUND when a tag is missing and the colour is off.
+- `patch`, once for each way of exporting: write the patch, put it through the film's own export, compare. It finds colours that the export moved, such as pixels that do not match their colour tags. A video is CLEAN only with all its colour tags (an RGB video needs no range tag), and only for BT.709 primaries with a BT.709 or sRGB transfer; otherwise a colour is NOT CHECKED, or FOUND when a tag is missing and the colour is off.
 - `file`, on the finished file: colour tags that are missing or contradict each other, and a range that is not limited.
 
 Contact shadow and light direction are always NOT CHECKED; the reviewer looks at them.

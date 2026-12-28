@@ -4,11 +4,13 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-29
+
 ### Added
 
 - `creative-direction`: `references/cinematography.md`, how to choose camera, light, shadow, effects and colour from what a scene is for, each rule marked as measured, custom or judgement, and the picture plan in `SPEC.md`. `camera-editing` and `video-review` read it.
 - Reviewer rubric: a frame that contradicts its row in the picture plan is P1; P2 `pictureStands` reports missing contact, a subject lost in its ground, burnt areas and glows without a source.
-- `film-qc`: `picturecheck.py`. `frame` measures clipped white and crushed black and, with a mask, a subject's colour against its sheet and its lightness against its ground; `file` reads the colour tags of a finished film; `patch` compares known colours before and after the film's own export; `plan` finds gaps in the picture plan. A check that lacks an input says "not checked". Clipped white, crushed black and lightness are judged only against a limit the film gives; `references/picture.md` says why and how the other thresholds were measured.
+- `film-qc`: `picturecheck.py`. `frame` measures clipped white and crushed black and, with a mask, a subject's colour against its sheet and its lightness against its ground; `file` reads the colour tags of a finished film; `patch` compares known colours before and after the film's own export; `plan` finds gaps in the picture plan. A check that lacks an input says "not checked", never "clean"; with a colour tag missing, `patch` still reports a colour that is clearly off. Clipped white, crushed black and lightness are judged only against a limit the film gives; `references/picture.md` says why and how the other thresholds were measured.
 
 ## [0.3.0] - 2026-12-27
 
