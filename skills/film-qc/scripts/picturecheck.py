@@ -56,7 +56,8 @@ SYSTEMS = {
 }
 MATRICES = {"bt709": "bt709", "smpte170m": "bt601", "bt470bg": "bt601", "bt2020nc": "bt2020"}
 BLANK = {"", "-", "–", "—", "?", "...", "…", "tbd", "todo", "n/a"}
-UNCHANGED = re.compile(r"^(same|nothing|none|no change|unchanged|first|opening|như|không|cảnh đầu)\b", re.I)
+UNCHANGED = re.compile(r"^(same(?!.*\bbut\b)|nothing|none|no change|unchanged|first|opening(?=\W*$|\s+(scene|shot)\b)"
+                       r"|như|không|cảnh đầu)\b", re.I)
 REASON = re.compile(r"[,;:(–—]\s*\S|\s-\s|\b(because|since|so|as|for|to|when|vì|do|để|nên|khi)\s+\S", re.I)
 
 

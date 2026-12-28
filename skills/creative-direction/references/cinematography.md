@@ -45,9 +45,9 @@ Each has a source the viewer can see or name, and the lit surfaces around it do 
 
 - **A colour means what the film makes it mean.** Hold one accent for one thing and leave it out until that thing appears. "Red is danger, blue is calm" is weak evidence on its own. [M]
 - **Change colour when the story changes**, not from scene to scene for variety. [C]
-- **Fixed colours stay fixed**: a character, a brand. Tone mapping moves them [M], so compare the subject with its sheet after any change of light, exposure or tone mapping. Where a scene must tint it, write down which scene and how far.
+- **Fixed colours stay fixed**: a character, a brand. Tone mapping moves them [M], so compare the subject with its sheet after any change of light, exposure or tone mapping (`picturecheck.py frame` in the `film-qc` skill measures it with a mask). Where a scene must tint it, write down which scene and how far.
 - **Thin coloured lines lose their colour** in ordinary video files. [M] At 1080 wide, keep a coloured line that matters at 4 pixels or more.
-- **Export with the colour system named**: convert to BT.709, limited range, and write the four colour tags. Without that a strong green moved visibly in a test. [M]
+- **Export with the colour system named**: convert to BT.709, limited range, and write the four colour tags. Without that a strong green moved visibly in a test. [M] `picturecheck.py file` reads the tags, and `patch` shows whether the export moved the colours.
 
 ## What holds for which film
 
@@ -71,5 +71,7 @@ One row for each scene, in `SPEC.md` under `## Look`, below a heading `### Pictu
 - "Same as s2" is a good answer. A cell that would fit any film is not.
 - When the film has a director, copy the values of its approved rules and name the rule. The plan holds only what this film adds.
 - Whoever builds a scene, a cover or a trailer later starts from its row, not from memory.
+
+`picturecheck.py plan` in the `film-qc` skill reports a missing scene, an empty cell and a change without a reason. It reads the form only; whether a reason is good is for you and the user.
 
 Done when every scene has its row, every change has its reason, and the strip shows the story without words.

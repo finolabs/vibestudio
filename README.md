@@ -16,9 +16,10 @@ Status: 0.3.0. The [table below](#what-was-proven-and-what-was-not) says what it
 - **`creative-direction`** proposes two or three whole directions for a film (look, colour, motion, music, sound effects, narration manner, who speaks) from your goal and content, checks them and records them in `direction.json`. It proposes in words only: it makes no stills, motion clips, music or voice samples.
 - **`voice`** reads the whole script in one Gemini text-to-speech call with one acting direction per chapter, after a one-line sample on the free key. It checks the take with a local Whisper, then Gemini on the doubtful sentences only, and ends with a list for a person to hear. It can also change one sentence of a finished take, moving later words only when the pauses cannot hold the difference. You choose the voice, accent, gender and tone; there are no defaults, and a take is never overwritten.
 - **`camera-editing`** holds forty-one camera and editing rules. Each carries a tag for how well it is sourced; half have numbers, and about half name no source. `film-qc` measures some of them; the rest are for whoever plans or reviews the shots.
-- **`film-qc`** checks a film at four points:
+- **`film-qc`** checks a film at five points:
   - the shot list, before a shot is built: timing, assets, banned camera terms, narration that does not fit its shot, a second opening, a change of narrator with no bridge (`shotlint.py`);
   - each rendered shot: a contact sheet with the layout grid, black first frames, frozen stretches and wrong lengths, then a fresh reviewer that compares the frames with the film's own documents (`framecritic.py`, the `qc-critic` agent);
+  - light and colour: a subject's colour against its sheet (you give a mask), colour tags, a test patch through your export, and gaps in the picture plan. Burnt light is measured, and judged only against a limit you set (`picturecheck.py`);
   - two builds of one film, shot by shot: same, retimed or picture changed. It compares one frame per shot, by brightness and not by colour (`buildcompare.py`);
   - the finished file against your delivery targets: codecs, frame size, faststart, length, loudness, true peak (`delivery.py`).
 - **`director`** keeps what you settled about your films, as rules, reusable elements, design tokens and approved references, in a folder on your own machine, so that the next film starts from it. The plugin contains no director; it helps you declare one from a finished film, an interview or a reference film.
@@ -58,6 +59,7 @@ See [Install](#install) for how to check the install.
 | `camera-editing` | No: its rules come from published guides and craft practice, not from measuring a film | Whether a film planned with them is better |
 | `film-qc`: shot list | A shot list from a real film. The earlier version gets both structure findings, and the revised version gets neither | A shot list from another project |
 | `film-qc`: rendered shot | One storyboard still, reviewed once | The reviewer on a moving shot |
+| `film-qc`: light and colour | 21 stills of one film: the tinted character found in all 10 rejected ones, nothing in the 9 approved. The 2 burnt ones are not told apart once compressed | Another film; the picture plan of a real film |
 | `film-qc`: build compare | The right verdict on all 20 shots of two builds of a real film, with cue files written by hand | A build that writes its own cue file, a sound mix that reads it, cues inside a shot |
 | `film-qc`: delivery | Six exports from real films, with the same verdicts as the check it replaces | Files with several sound tracks: it measures the first one |
 | `director` | No: only invented directors, in tests | A director declared from a finished film, and a film made under it |

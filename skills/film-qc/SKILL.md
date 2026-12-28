@@ -5,7 +5,7 @@ description: Check a film's shot list, rendered shots, builds and finished file 
 
 # film-qc
 
-Four scripts so that agents, not the owner, catch a film's defects first: `shotlint.py`, `framecritic.py`, `buildcompare.py` and `delivery.py`. They read the film and never write to its folder. Project values (grid, banned camera terms, shot-size words, markers, thresholds, delivery targets) come from a JSON profile passed with `--profile` to all but `buildcompare.py` and `framecritic.py report`, which need none; `references/profile.md` explains each field.
+Five scripts so that agents, not the owner, catch a film's defects first: `shotlint.py`, `framecritic.py`, `picturecheck.py`, `buildcompare.py` and `delivery.py`. They read the film and never write to its folder. Project values (grid, banned camera terms, shot-size words, markers, thresholds, delivery targets) come from a JSON profile passed with `--profile` to all but `picturecheck.py`, `buildcompare.py` and `framecritic.py report`, which need none; `references/profile.md` explains each field.
 
 Scripts are stdlib Python 3 and need `ffmpeg`/`ffprobe` on the PATH. Paths below are relative to this skill folder.
 
@@ -38,6 +38,26 @@ Write all output under one `--out` folder outside the film, for example `exports
 3. **Reviewer.** Run the reviewer in a fresh context, never in the context that made the shot. On Claude Code, call the `qc-critic` agent with the absolute path of `OUT/packet/packet.md` and the round number. Elsewhere, start a fresh subagent and give it the instructions in `references/qc-critic.md` plus the packet path. Save its reply, unchanged, as `OUT/findings-rN.json`.
 4. **Report.** `python3 scripts/framecritic.py report --packet-dir OUT/packet --findings OUT/findings-rN.json --out OUT`
    Exit 2 means the reviewer's JSON broke the schema; the reasons are printed. Send them back to the reviewer once and ask for a corrected reply. Exit 1 means there is a P0.
+
+## Light, colour and the picture plan
+
+```
+python3 scripts/picturecheck.py plan FILM_DIR/SPEC.md [--scenes s1,s2]
+python3 scripts/picturecheck.py frame STILL... [--white-max PCT] [--black-max PCT]
+python3 scripts/picturecheck.py frame STILL --mask MASK [--colour '#RRGGBB'] [--contrast-min L] [--white-max PCT] [--black-max PCT]
+python3 scripts/picturecheck.py patch --write PATCH.png [--size WxH]
+python3 scripts/picturecheck.py patch --compare EXPORTED [--at SECONDS]
+python3 scripts/picturecheck.py file FILM
+```
+
+Each check says FOUND, CLEAN or NOT CHECKED. NOT CHECKED means that an input or a limit is missing: report it as that, never as passed. Exit 0 means nothing was found, 1 at least one FOUND, 2 bad usage or an unreadable file. Read `references/picture.md` before you set a limit or doubt a number: it says how few frames the thresholds were measured on, and when each check is NOT CHECKED.
+
+- `plan`, before the storyboard is shown: a scene without a row (needs `--scenes`), an empty cell, a change without a reason.
+- `frame`, on a still: the share of clipped white and crushed black. With `--mask`, a picture of the same shape with the subject white on black, both are measured on the subject, and so are its colour against its sheet (needs `--colour`) and its lightness against the ground around it. Only the colour has a built-in threshold. Burnt light is measured, not judged, unless you give the film's own limit, taken from an approved frame of the same kind of file.
+- `patch`, once for each way of exporting: write the patch, put it through the film's own export, compare. It finds colours that the export moved, such as pixels that do not match their colour tags.
+- `file`, on the finished file: colour tags that are missing or contradict each other, and a range that is not limited.
+
+Contact shadow and light direction are always NOT CHECKED; the reviewer looks at them.
 
 ## After a rebuild: compare the two builds
 
@@ -74,12 +94,13 @@ The last step, on the file the owner will receive:
 python3 scripts/delivery.py FILM --profile PROFILE [--target SECONDS]
 ```
 
-It prints one PASS or FAIL line per check, with what it found and what the profile asks: video codec, profile and pixel format; frame size; sound codec, sample rate and channels; faststart (the `moov` box before `mdat`); length (under the maximum, and within the tolerance of `--target` when given); integrated loudness; true peak. Every target comes from the profile's `delivery` block. The block's `manual` checks follow as MANUAL lines: someone has to look or listen, and they never count as passed. Exit 0 means every check passed, 1 means at least one FAIL, 2 means bad usage, a missing or wrong `delivery` field, or an unreadable file. A FAIL blocks delivery: fix the film's build and run the check again. Report the MANUAL lines to whoever does them.
+It prints one PASS or FAIL line per check, with what it found and what the profile asks: video codec, profile and pixel format; frame size; sound codec, sample rate and channels; faststart (the `moov` box before `mdat`); length (under the maximum, and within the tolerance of `--target` when given); integrated loudness; true peak. Every target comes from the profile's `delivery` block. The block's `manual` checks follow as MANUAL lines: someone has to look or listen, and they never count as passed. Exit 0 means every check passed, 1 means at least one FAIL, 2 means bad usage, a missing or wrong `delivery` field, or an unreadable file. A FAIL blocks delivery: fix the film's build and run the check again. Report the MANUAL lines to whoever does them. It does not read the colour tags; run `picturecheck.py file` on the same file for those.
 
 ## References
 
 - `references/rubric.md`: the reviewer's checklist and the P0/P1/P2 grammar.
 - `references/findings.schema.json`: the reviewer's reply format (`report` enforces it).
 - `references/profile.md` and `references/profile.example.json`: the profile fields.
+- `references/picture.md`: what `picturecheck.py` measures, its thresholds and their limits.
 - `references/cues.md`: the cue file a build writes and the sound mix and `buildcompare.py` read.
 - Rule ids such as `A1`, `A3`, `F28`, `J38`, `J39` refer to the camera and editing rulebook in the `camera-editing` skill.

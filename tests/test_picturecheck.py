@@ -225,6 +225,20 @@ class PlanTests(PictureCase):
                             "| s3 | Wait | grey | Same as s2 |\n", "--scenes", "s1,s2,S3", code=0)
         self.assertEqual(v, {"scenes": ["CLEAN"], "empty cells": ["CLEAN"], "changes": ["CLEAN"]})
 
+    def test_a_change_that_begins_with_opening_needs_a_reason(self):
+        v, _, _ = self.plan("| s1 | Meet | flat | Opening shadows |\n", code=1)
+        self.assertEqual(v["change without a reason"], ["FOUND"])
+
+    def test_a_change_that_begins_with_same_needs_a_reason(self):
+        v, _, _ = self.plan("| s1 | Meet | flat | Same colours but dusk |\n", code=1)
+        self.assertEqual(v["change without a reason"], ["FOUND"])
+
+    def test_no_change_needs_no_reason(self):
+        for text in ("Same", "Same as scene 2", "Opening", "Opening scene"):
+            with self.subTest(text=text):
+                v, _, _ = self.plan(f"| s1 | Meet | flat | {text} |\n", code=0)
+                self.assertEqual(v["changes"], ["CLEAN"])
+
     def test_what_is_missing_is_found(self):
         v, out, _ = self.plan("| s1 | – | flat | |\n| s2 | Doubt | grey | Dusk |\n", "--scenes", "s1,s2,s3", code=1)
         self.assertEqual(v, {"scenes": ["FOUND"], "empty cell": ["FOUND", "FOUND"],
