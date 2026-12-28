@@ -1,0 +1,169 @@
+# The storyboard record
+
+`storyboard.json` lies in the film's folder and holds the whole sketched storyboard: the script's lines, the scenes, the panels and, once the owner has said yes, the approval. `scripts/storyboard.py` turns it into the page the owner reads, checks it and records the approval. It never draws, and calls no model and no network.
+
+```bash
+python3 storyboard.py page storyboard.json --out storyboard.html
+python3 storyboard.py check storyboard.json [--shots SHOTS.md]
+python3 storyboard.py approve storyboard.json --by "Ada" --words "Yes, film it like this."
+```
+
+## Example
+
+```json
+{
+  "title": "The lost lamp",
+  "language": "en",
+  "none": "none",
+  "frame": {
+    "size": [1080, 1920],
+    "covered": [
+      {"name": "platform buttons", "box": [960, 700, 1080, 1440]},
+      {"name": "platform text", "box": [0, 1440, 1080, 1920]}
+    ]
+  },
+  "notes": ["The last line is a stand-in until the lamp maker has answered."],
+  "script": [
+    {"id": "1", "speaker": "Ada", "line": "Who took my lamp?"}
+  ],
+  "scenes": [
+    {
+      "id": "1",
+      "title": "The empty hook",
+      "context": "The film opens; the lamp has just gone",
+      "place": "Lamp stall",
+      "light": "Early morning, low sun from the left",
+      "space": "Stall in the middle, Ada behind it, camera in front",
+      "plan": [
+        {"kind": "object", "at": [50, 30], "size": [40, 12], "label": "Stall"},
+        {"kind": "character", "at": [50, 16], "label": "Ada"},
+        {"kind": "camera", "at": [50, 52], "turn": 0, "label": "Camera"},
+        {"kind": "path", "points": [[70, 30], [92, 18]], "label": "To the road"}
+      ],
+      "panels": [
+        {
+          "id": "1a",
+          "seconds": [0, 4],
+          "picture": "panels/1a.png",
+          "lines": ["1"],
+          "action": "Ada reaches for the hook and stops, puzzled",
+          "size": "medium",
+          "angle": "eye level",
+          "move": "still",
+          "effects": "none",
+          "change": "hard cut",
+          "text": "A sign: LAMPS",
+          "marks": [{"at": [8, 30], "text": "LAMPS"}],
+          "sound": "a hook creaks"
+        }
+      ]
+    }
+  ]
+}
+```
+
+## Fields
+
+Texts are in the owner's language, in short phrases. A field with nothing in it says the record's word for "none", so that the owner can tell a decision from a gap. An empty text, `-`, `?`, `…`, `tbd`, `todo` and `n/a` count as gaps.
+
+| Field | What it holds |
+|---|---|
+| `title` | The film's title |
+| `language` | The language of the page, as a tag such as `en` or `pt-BR` |
+| `none` | The word that marks a field left empty on purpose; `none` when absent |
+| `labels` | The page's own words in the owner's language, see "Labels"; English where one is absent |
+| `frame.size` | Width and height of the film's master cut, copied from the film's spec |
+| `frame.covered` | Optional. Areas to keep clear, each a `name` and a `box` [x0, y0, x1, y1] in pixels of `frame.size`: what the platform covers, and the room kept for captions |
+| `notes` | Optional. Sentences for the top of the page, such as what is still open |
+| `script[]` | The lines in order: `id`, `speaker`, `line` |
+| `scenes[]` | `id`, `title`, `context` (what has just happened, why this scene follows), `place`, `light` (time and light in words), `space` (who and what stands where, and the camera), `plan`, `panels` |
+| `plan` | The same space drawn from above, see "Plan from above"; or the word for "none" |
+
+Each panel is one shot:
+
+| Field | What it holds |
+|---|---|
+| `id` | Its name, unique in the film; the shot list refers to it |
+| `seconds` | [start, end] in the film, estimated |
+| `picture` | A PNG, JPEG, BMP or WebP inside the film's folder, as a relative path without links. A panel drawn as SVG is rendered to PNG first |
+| `lines` | The ids of the script lines spoken in it |
+| `silent` | `true` when nobody speaks; then `lines` is empty |
+| `action` | Action and feeling |
+| `size`, `angle`, `move` | The camera, a few words each; a camera that does not move is "still". Keep `size` and `angle` to the bare term; the shot list is compared with them |
+| `effects`, `change` | Effects; the change to the next panel |
+| `text`, `marks` | Text on screen in words. `marks` is optional and places text on the picture: `at` is the left and top edge in percent of the picture, `small: true` is for a source line |
+| `sound` | Sound |
+| `covered_reason` | Optional. Why drawing in a covered area may stay. The page shows it to the owner |
+
+### Plan from above
+
+The plan is 100 wide and 60 high, seen from above. Each item has a `kind` and may have a `label` and a `side` for it (`left`, `right`, `above`, `below`).
+
+| `kind` | Drawn as | Needs |
+|---|---|---|
+| `character` | grey dot | `at` |
+| `object` | box, or a circle with `round: true` | `at` (its middle), optional `size` |
+| `room` | outline, round with `round: true` | `at` (its middle), `size` |
+| `camera` | camera; `turn` 0 looks up the plan, 90 looks right | `at` |
+| `path` | dashed line | `points`, two or more |
+
+### Labels
+
+`labels` may hold: `settles`, `settles_text`, `open`, `open_text` (what the approval settles and what it does not), `context`, `place`, `light`, `space`, `plan`, `action`, `camera`, `effects`, `change`, `text`, `sound`, `silent`, `covered`, `gap` (shown for a field nobody has filled), `panel`. Any other name is refused, so that a misspelt one is noticed.
+
+## The page
+
+One HTML file with the pictures inside it, so it can be sent as it is. Nothing on it loads from the network, and text from the record is shown as text. `page` stops when a picture is missing. It does not overwrite a file it did not write unless `--force` is given, and never the record or a panel.
+
+## The checks
+
+One line each: FOUND, CLEAN or NOT CHECKED. What a check lacks makes it NOT CHECKED, never CLEAN. Exit: 0 nothing found, 1 at least one FOUND, 2 usage, unreadable or invalid input.
+
+| Check | Found |
+|---|---|
+| `lines` | a script line no panel speaks; a panel that names a line the script does not have |
+| `silence` | a panel without a line that is not marked silent, or marked silent with a line |
+| `fields` | a field that is empty and does not say "none"; a scene without a panel |
+| `pictures` | a picture that is missing or cannot be read |
+| `shape` | a picture more than 1 % off the film's shape |
+| `colour` | a picture with colour |
+| `covered areas` | drawing, or the start of a mark, in an area of `frame.covered`, without a `covered_reason` |
+| `approval` | a line, scene or panel changed, added, removed or moved since the approval |
+| `shots` | with `--shots`, a shot that departs from its approved panel and gives no reason |
+
+### Colour
+
+A pixel has colour when its highest and lowest channel are more than 16 of 255 apart; a picture has colour when more than 0.01 % of its pixels do. It is measured at 540 pixels wide at most, on white where the picture is transparent.
+
+### Covered areas
+
+A pixel is drawing when it is at least 100 of 255 lighter or darker than the picture's median, which is its paper. An area holds drawing when that is more than 1 % of it. The script cannot tell a foot from the line of a floor: scenery drawn in strong lines is found too. If it may stay, say why in `covered_reason`. Faint lines, flat light grey and a small figure in a large area can pass, so look at the panels as well.
+
+### What the thresholds were measured on
+
+On few pictures: the 25 panels of one film, all drawn by one image model in grey pencil on white and approved by the film's owner, and copies of three of them coloured or compressed for the purpose. Take every threshold as a starting value.
+
+| Measure | The approved panels | Copies made for the purpose |
+|---|---|---|
+| Colour: channels more than 16 apart | none; the largest gap in any pixel was 9 | found: a red square 12 pixels wide (0.012 % of the picture), a thin blue line (0.23 %), a pale yellow wash (3.2 to 3.5 %), brown pencil lines (5.8 to 9.2 %), cream and warmer paper. Not found: ivory paper such as #F4F1EA, and grey panels saved as strongly compressed JPEG |
+| Drawing at the bottom, y 1440 to 1920 | found in all 25: feet, wheels and floors, 1.8 to 11.4 %, and 45 % under a dark floor | none |
+| Drawing in the caption room, y 166 to 480 | found in 5: 1.8 to 5.7 %; the other 20 had less than 0.5 % | none |
+| Drawing under the buttons, x 960 to 1080, y 700 to 1440 | found in 21: 1.2 to 11.7 %; the other 4 had less than 0.5 % | none |
+
+The limit of 1 % was set after these numbers were seen, in the gap they leave. It has not been tested on another film or another hand.
+
+### Shots
+
+The shot list is the table of `SHOTS.md` whose first column is `Shot`. A shot belongs to the panel named in its `Panel` column or, without that column, to the panel with the shot's own name. Several shots may share a panel.
+
+- **Size** is read from the column that begins with `Shot size`; **angle** from the one that begins with `Angle` or `Camera angle`, or from the size column when its header names the angle. The first size, or angle, named in the cell counts. Write the words of the approved panel, in its language.
+- **Setting** is read from the column that begins with `Setting` and must hold the scene's `place`. Keep `place` short.
+- A departure has a reason when the `Notes` cell says `departs: ` and why. A shot without an approved panel needs one too.
+
+A column that is not there makes that part NOT CHECKED, and so does a panel that changed after the approval. A panel that no shot uses is not reported.
+
+## The approval
+
+Run `approve` only after the owner has said yes to the page, with the owner's own words. It refuses while `check` finds anything. It writes into the record the name, the date, the words and a fingerprint of every script line, scene and panel, pictures included. A new approval replaces the old one. Titles of the film, notes and labels are not part of it.
+
+The approval settles the story, the lines, the division into scenes and shots, the sizes and angles, and the settings. It does not settle pacing, voice, colour, the finished look of light and effects, or the design of the characters.
