@@ -282,11 +282,15 @@ def check_texts(rec):
 
 
 def drawn_share(grey, w, h, paper, box, size):
-    """Percent of an area, given in the film's pixels, that is drawing; None when it holds no pixel of the picture."""
-    x0, x1 = (min(w, round(v * w / size[0])) for v in (box[0], box[2]))
-    y0, y1 = (min(h, round(v * h / size[1])) for v in (box[1], box[3]))
+    """Percent of an area, given in the film's pixels, that is drawing; None when it is under one pixel of the picture
+    wide or high."""
+    x0, x1, y0, y1 = (box[i] * n / size[i % 2] for i, n in ((0, w), (2, w), (1, h), (3, h)))
+    if min(x1 - x0, y1 - y0) < 1 - 1e-9:  # 16.4 - 6.4 is a little under 10
+        return None
+    x0, y0 = round(x0), round(y0)
+    x1, y1 = max(x0 + 1, round(x1)), max(y0 + 1, round(y1))  # 1.5 and 2.5 both round to 2
     part = [v for y in range(y0, y1) for v in grey[y * w + x0:y * w + x1]]
-    return 100 * sum(abs(v - paper) >= STROKE for v in part) / len(part) if part else None
+    return 100 * sum(abs(v - paper) >= STROKE for v in part) / len(part)
 
 
 def check_pictures(rec, film):

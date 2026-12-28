@@ -98,10 +98,17 @@ class StoryboardCase(unittest.TestCase):
     def run_it(self, command, *args, code, save=True):
         if save:
             self.save()
+        refused = command == "approve" and code
+        if refused:
+            with open(self.path("storyboard.json"), "rb") as f:
+                before = f.read()
         proc = subprocess.run([sys.executable, SCRIPT, command, self.path("storyboard.json"), *args],
                               stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
         self.assertEqual(proc.returncode, code, proc.stdout + proc.stderr)
         self.assertNotIn("Traceback", proc.stderr)
+        if refused:
+            with open(self.path("storyboard.json"), "rb") as f:
+                self.assertEqual(f.read(), before, "a refused approval leaves the record as it was")
         return proc.stdout, proc.stderr
 
     def found(self, *args, save=True):
@@ -263,11 +270,20 @@ class CheckTests(StoryboardCase):
                 self.assertNotIn("approval", self.load())
 
     def test_an_area_smaller_than_a_measured_pixel_is_not_called_clean(self):
-        self.draw("1b", lambda x, y: (60,) * 3 if y >= 150 else None)
-        self.rec["frame"]["covered"] = [{"name": "hairline", "box": [0, 1601, 1080, 1604]}]
-        out, _ = self.run_it("check", code=0)
-        self.assertRegex(out, r"NOT CHECKED +covered areas: 1b: hairline")
-        self.assertNotRegex(out, r"CLEAN +covered areas:")
+        self.draw("1b", lambda x, y: (60,) * 3 if y >= 160 else None)
+        for box in ([0, 1601, 1080, 1604], [0, 1504, 1080, 1506], [904, 0, 906, 1500]):
+            with self.subTest(box=box):
+                self.rec["frame"]["covered"] = [{"name": "hairline", "box": box}]
+                out, _ = self.run_it("check", code=0)
+                self.assertRegex(out, r"NOT CHECKED +covered areas: 1b: hairline")
+                self.assertNotRegex(out, r"CLEAN +covered areas:")
+
+    def test_an_area_of_one_measured_pixel_is_measured(self):
+        self.draw("1b", lambda x, y: (60,) * 3 if y >= 160 else None)
+        for box in ([0, 1615, 1080, 1625], [15, 1600, 25, 1920], [1070, 1910, 1080, 1920], [6.4, 1600, 16.4, 1920]):
+            with self.subTest(box=box):
+                self.rec["frame"]["covered"] = [{"name": "one pixel", "box": box}]
+                self.one("covered areas", "one pixel")
 
     def test_nothing_to_look_at_is_not_called_clean(self):
         self.rec["script"] = []
@@ -517,6 +533,13 @@ class ApprovalTests(StoryboardCase):
         self.assertNotIn("approval", self.load())
         self.draw("1a")
         self.approve(page=False)
+
+    def test_a_page_of_another_record_is_refused(self):
+        self.save(dict(self.rec, title="The other lamp"))
+        self.run_it("page", "--out", self.page_file, code=0, save=False)
+        _, err = self.approve(code=2, page=False)
+        self.assertIn("does not show the storyboard", err)
+        self.assertNotIn("approval", self.load())
 
     def test_an_approved_record_is_approved_again_with_the_same_page(self):
         self.approve()
