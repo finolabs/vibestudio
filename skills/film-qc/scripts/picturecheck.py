@@ -9,14 +9,16 @@
   patch   --write PATCH.png [--size WxH]
           a picture of known colours, to put through the film's own export
   patch   --compare EXPORTED [--at SECONDS]
-          the exported patch (video or still) against the colours that went in
+          the exported patch (video or still) against the colours that went in; in a video a colour tag that is
+          missing, or that this script cannot decode, leaves no colour CLEAN
   plan    SPEC.md [--scenes s1,s2]
           the picture plan: a missing scene, an empty cell, a change without a reason
 
 One line per check: FOUND, CLEAN or NOT CHECKED, with the number and the threshold. What a check lacks makes it
 NOT CHECKED, never CLEAN.
 Exit: 0 nothing found, 1 any FOUND, 2 usage, unreadable or invalid input.
-Reads its input only; only `patch --write` writes, and only a new file.
+Reads its input only; only `patch --write` writes, and only a new file of exactly the name given.
+Control characters in a file or a file name are printed as spaces.
 """
 import argparse
 import json
@@ -54,11 +56,24 @@ SYSTEMS = {
     "bt470bg": ({"bt470bg", "gamma28", "smpte170m", "bt709"}, {"bt470bg", "smpte170m"}),
     "bt2020": ({"bt2020-10", "bt2020-12", "smpte2084", "arib-std-b67"}, {"bt2020nc", "bt2020c", "ictcp"}),
 }
+DECODED = ("bt709", {"bt709", "iec61966-2-1"})  # primaries and transfers whose values `patch` can compare as sRGB
+RGB = ("rgb", "bgr", "gbr")  # how the name of an RGB pixel format begins
 MATRICES = {"bt709": "bt709", "smpte170m": "bt601", "bt470bg": "bt601", "bt2020nc": "bt2020"}
+CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 BLANK = {"", "-", "–", "—", "?", "...", "…", "tbd", "todo", "n/a"}
 UNCHANGED = re.compile(r"^(same(?!.*\bbut\b)|nothing|none|no change|unchanged|first|opening(?=\W*$|\s+(scene|shot)\b)"
                        r"|như|không|cảnh đầu)\b", re.I)
 REASON = re.compile(r"[,;:(–—]\s*\S|\s-\s|\b(because|since|so|as|for|to|when|vì|do|để|nên|khi)\s+\S", re.I)
+
+
+def plain(text):
+    """Text from a file or a file name, safe to print on one line."""
+    return CONTROL.sub(" ", str(text))
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        super().error(plain(message))
 
 
 def read_picture(path, at=None, filters=f"scale=w='min({WIDTH},iw)':h=-1:flags=area"):
@@ -199,11 +214,16 @@ def video_stream(path):
     return streams[0]
 
 
-def check_file(path):
-    v = video_stream(path)
+def colour_tags(v):
+    """The four colour tags of a video stream, None for one that is missing."""
     tags = {name: v.get(key) for name, key in (("primaries", "color_primaries"), ("transfer", "color_transfer"),
                                               ("matrix", "color_space"), ("range", "color_range"))}
-    tags = {k: None if t in (None, "unknown", "unspecified", "reserved") else t for k, t in tags.items()}
+    return {k: None if t in (None, "unknown", "unspecified", "reserved") else t for k, t in tags.items()}
+
+
+def check_file(path):
+    v = video_stream(path)
+    tags = colour_tags(v)
     missing = [k for k, t in tags.items() if t is None]
     shown = ", ".join(f"{k} {t or 'missing'}" for k, t in tags.items())
     res = [(FOUND if missing else CLEAN, "colour tags", f"{shown} (all four asked)")]
@@ -219,7 +239,7 @@ def check_file(path):
 
     if tags["range"] is None:
         res.append((NOT_CHECKED, "limited range", "the range tag is missing"))
-    elif m == "gbr" or v.get("pix_fmt", "").startswith(("rgb", "bgr", "gbr")):
+    elif m == "gbr" or v.get("pix_fmt", "").startswith(RGB):
         res.append((NOT_CHECKED, "limited range", "an RGB file has no limited range to ask for"))
     else:
         res.append((CLEAN if tags["range"] == "tv" else FOUND, "limited range", f"{tags['range']} (asked: tv)"))
@@ -240,25 +260,41 @@ def write_patch(path, size):
     boxes = [f"drawbox=x={xs[i % PATCH_COLS]}:y={ys[i // PATCH_COLS]}:w={xs[i % PATCH_COLS + 1] - xs[i % PATCH_COLS]}"
              f":h={ys[i // PATCH_COLS + 1] - ys[i // PATCH_COLS]}:color=0x{bytes(rgb).hex()}:t=fill"
              for i, rgb in enumerate(PATCH)]
+    # -update 1: the name is taken as it stands; without it ffmpeg turns %02d into a number.
     ffmpeg("-v", "error", "-n", "-f", "lavfi", "-i", f"color=c=black:s={w}x{h}:d=1,format=gbrp",
-           "-frames:v", "1", "-vf", ",".join(boxes) + ",format=rgb24", "file:" + path)
+           "-frames:v", "1", "-vf", ",".join(boxes) + ",format=rgb24", "-update", "1", "file:" + path)
 
 
 def compare_patch(path, at):
-    """The middle of every cell, decoded the way the file's own tags ask (BT.709, limited, where one is missing)."""
+    """The middle of every cell, decoded the way the file's own tags ask (BT.709, limited, where one is missing).
+    A film's cell is CLEAN only when all its tags are there and this script can decode them."""
+    film_input(path)  # refuses a pipe or a device before it is opened
     with open(path, "rb") as f:
         head = f.read(12)
     still = head.startswith((b"\x89PNG", b"\xff\xd8\xff", b"BM")) or (head[:4] == b"RIFF" and head[8:] == b"WEBP")
     scale = "scale=w=200:h=500:flags=area+accurate_rnd+full_chroma_int"
+    missing, undecoded = [], []
     if not still:
         v = video_stream(path)
-        if v.get("color_space") != "gbr":
-            matrix = v.get("color_space", "unknown")
-            if matrix not in MATRICES and matrix not in ("unknown", "unspecified"):
+        tags = colour_tags(v)
+        matrix = tags["matrix"]
+        missing = [k for k, t in tags.items() if t is None and not (k == "range" and matrix == "gbr")]
+        if tags["primaries"] not in (None, DECODED[0]):
+            undecoded.append(f"primaries {tags['primaries']}")
+        if tags["transfer"] not in (None, *DECODED[1]):
+            undecoded.append(f"transfer {tags['transfer']}")
+        if matrix == "gbr":
+            if not v.get("pix_fmt", "").startswith(RGB):
+                undecoded.append(f"matrix gbr on {v.get('pix_fmt')} pixels")
+        else:
+            if matrix not in (None, *MATRICES):
                 raise InputError(f"{path}: this script cannot decode the matrix {matrix}")
             scale += (f":in_color_matrix={MATRICES.get(matrix, 'bt709')}"
-                      f":in_range={'pc' if v.get('color_range') == 'pc' else 'tv'}")
+                      f":in_range={'pc' if tags['range'] == 'pc' else 'tv'}")
     w, h, raw = read_picture(path, None if still else at, scale)
+    if undecoded:
+        return [(NOT_CHECKED, f"#{bytes(want).hex()}", f"this script cannot decode {', '.join(undecoded)}")
+                for want in PATCH]
     res = []
     for i, want in enumerate(PATCH):
         cx, cy = (2 * (i % PATCH_COLS) + 1) * w // (2 * PATCH_COLS), (2 * (i // PATCH_COLS) + 1) * h // (2 * PATCH_ROWS)
@@ -266,8 +302,9 @@ def compare_patch(path, at):
                 for y in range(cy - 15, cy + 15) for x in range(cx - 15, cx + 15)]
         got = tuple(round(statistics.fmean(p[k] for p in cell)) for k in range(3))
         d = math.dist(lab(want), lab(got))
-        res.append((FOUND if d > PATCH_MAX else CLEAN, f"#{bytes(want).hex()}",
-                    f"came back as #{bytes(got).hex()}, {d:.1f} apart (at most {PATCH_MAX:g})"))
+        res.append((FOUND if d > PATCH_MAX else NOT_CHECKED if missing else CLEAN, f"#{bytes(want).hex()}",
+                    f"came back as #{bytes(got).hex()}, {d:.1f} apart (at most {PATCH_MAX:g})"
+                    + (f"; read as BT.709, limited, where a tag is missing: {', '.join(missing)}" if missing else "")))
     return res
 
 
@@ -282,7 +319,10 @@ def picture_plan(text):
 
 
 def check_plan(path, scenes):
-    table = picture_plan(filmdocs.read(filmdocs.document(os.path.dirname(path) or ".", os.path.basename(path))))
+    spec = filmdocs.document(os.path.dirname(path) or ".", os.path.basename(path))
+    if os.path.exists(spec) and not os.path.isfile(spec):
+        raise InputError(f"{path}: not a regular file")
+    table = picture_plan(filmdocs.read(spec))
     if table is None:
         return [(NOT_CHECKED, "picture plan", "no table with the first column 'Scene' under '## Look', '### Picture plan'")]
     first, rows = table["headers"][0], table["rows"]
@@ -314,8 +354,7 @@ def check_plan(path, scenes):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Check light and colour in a still, a film's colour tags and export, "
-                                             "and the picture plan.")
+    ap = Parser(description="Check light and colour in a still, a film's colour tags and export, and the picture plan.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("frame")
     p.add_argument("files", nargs="+", metavar="FILE")
@@ -345,7 +384,7 @@ def main(argv=None):
             groups = [(args.video, check_file(args.video))]
         elif args.cmd == "patch" and args.write:
             write_patch(args.write, args.size)
-            print(f"wrote {args.write}; put it through the film's own export, then run patch --compare")
+            print(f"wrote {plain(args.write)}; put it through the film's own export, then run patch --compare")
             return 0
         elif args.cmd == "patch":
             groups = [(args.compare, compare_patch(args.compare, args.at))]
@@ -353,13 +392,13 @@ def main(argv=None):
             scenes = None if args.scenes is None else [s.strip() for s in args.scenes.split(",") if s.strip()]
             groups = [(args.spec, check_plan(args.spec, scenes or None))]
     except (InputError, OSError, ValueError) as exc:
-        print(f"picturecheck: {exc}", file=sys.stderr)
+        print(f"picturecheck: {plain(exc)}", file=sys.stderr)
         return 2
     for path, res in groups:
         if len(groups) > 1:
-            print(path)
+            print(plain(path))
         for verdict, name, text in res:
-            print(f"{verdict:<12} {name}: {text}")
+            print(f"{verdict:<12} {name}: {plain(text)}")
     return 1 if any(v == FOUND for _, res in groups for v, *_ in res) else 0
 
 

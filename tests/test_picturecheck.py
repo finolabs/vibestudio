@@ -1,4 +1,5 @@
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -55,8 +56,20 @@ class PictureCase(unittest.TestCase):
     def mask(self, w=W, h=H):
         return self.picture("mask", lambda x, y: (255,) * 3 if in_subject(x * W // w, y * H // h) else (0,) * 3, w, h)
 
-    def check(self, *args, code):
-        got, out, err = run_script("picturecheck.py", *args)
+    def pipe(self, name):
+        """A named pipe with no writer: a reader that opens it waits for ever."""
+        os.mkfifo(self.path(name))
+        return self.path(name)
+
+    def refused_unopened(self, *args):
+        try:
+            _, _, err = self.check(*args, code=2, timeout=20)
+        except subprocess.TimeoutExpired:
+            self.fail("the pipe was opened")
+        self.assertIn("not a regular file", err)
+
+    def check(self, *args, code, timeout=300):
+        got, out, err = run_script("picturecheck.py", *args, timeout=timeout)
         self.assertEqual(got, code, out + err)
         return verdicts(out), out, err
 
@@ -134,6 +147,17 @@ class FrameTests(PictureCase):
         _, _, err = self.check("frame", f, "--mask", self.mask(200, 200), code=2)
         self.assertIn("shape", err)
 
+    def test_control_characters_in_a_file_name_are_printed_as_spaces(self):
+        name = "a\n\x1b[2K\tb"
+        f = self.picture(name, lambda x, y: (90, 90, 90))
+        _, out, _ = self.check("frame", f, f, code=0)
+        _, wrote, _ = self.check("patch", "--write", self.path("w" + name + ".png"), "--size", "64x64", code=0)
+        _, _, gone = self.check("frame", self.path("no" + name), code=2)
+        _, _, extra = self.check("file", "x", name, code=2)
+        for text in (out, wrote, gone, extra):
+            self.assertIn("a  [2K b", text)
+            self.assertNotIn("\x1b", text)
+
     def test_bad_input_is_refused(self):
         f = self.shaded(SHEET)
         empty = self.picture("empty", lambda x, y: (0, 0, 0))
@@ -172,19 +196,24 @@ class FileTests(PictureCase):
 
 
 class PatchTests(PictureCase):
-    """`patch` has no NOT CHECKED line: without a picture to compare it is refused."""
-
     def setUp(self):
         super().setUp()
         self.patch = self.path("patch.png")
         self.check("patch", "--write", self.patch, "--size", "320x480", code=0)
 
-    def export(self, matrix):
-        """The patch as a film tagged BT.709, its pixels converted with this matrix."""
+    def export(self, matrix, tags=BT709, name="film.mp4", codec=("libx264",)):
+        """The patch as a film with these tags, its pixels converted with this matrix."""
         ffmpeg("-loop", "1", "-t", "0.4", "-i", self.patch, "-r", "25", "-vf",
-               f"scale=out_color_matrix={matrix}:out_range=tv,format=yuv420p,{BT709}", "-c:v", "libx264",
-               self.path(matrix + ".mp4"))
-        return self.path(matrix + ".mp4")
+               f"scale=out_color_matrix={matrix}:out_range=tv,format=yuv420p,{tags}", "-c:v", *codec, self.path(name))
+        return self.path(name)
+
+    def without(self, tag, matrix):
+        """The export with one colour tag missing."""
+        if tag == "range":  # H.264 and MP4 always write a range; MPEG-4 in a .mov has nowhere to put one
+            return self.export(matrix, BT709.replace("range=tv", "range=unspecified"), "film.mov",
+                               ("mpeg4", "-q:v", "1"))
+        key = {"primaries": "color_primaries", "transfer": "color_trc", "matrix": "colorspace"}[tag]
+        return self.export(matrix, BT709.replace(key + "=bt709", key + "=unknown"))
 
     def test_the_patch_itself_and_a_right_export_are_clean(self):
         self.check("patch", "--compare", self.patch, code=0)
@@ -194,6 +223,47 @@ class PatchTests(PictureCase):
     def test_pixels_that_do_not_match_their_tags_are_found(self):
         v, _, _ = self.check("patch", "--compare", self.export("bt601"), code=1)
         self.assertEqual((v["#ffffff"], v["#009650"]), (["CLEAN"], ["FOUND"]))
+
+    def test_a_missing_tag_is_never_clean(self):
+        for tag in ("primaries", "transfer", "matrix", "range"):
+            with self.subTest(tag=tag):
+                v, out, _ = self.check("patch", "--compare", self.without(tag, "bt709"), code=0)
+                self.assertEqual((len(v), {x for vs in v.values() for x in vs}), (10, {"NOT CHECKED"}), out)
+                self.assertEqual(out.count(f"missing: {tag}\n"), 10, out)
+
+    def test_a_wrong_colour_is_found_though_a_tag_is_missing(self):
+        for tag in ("primaries", "transfer", "matrix", "range"):
+            with self.subTest(tag=tag):
+                v, _, _ = self.check("patch", "--compare", self.without(tag, "bt601"), code=1)
+                self.assertEqual((v["#ffffff"], v["#009650"]), (["NOT CHECKED"], ["FOUND"]))
+
+    def test_tags_the_script_cannot_decode_are_not_checked(self):
+        for matrix, change in (("bt2020", (("=bt709", "=bt2020"), ("trc=bt2020", "trc=smpte2084"),
+                                           ("colorspace=bt2020", "colorspace=bt2020nc"))),
+                               ("bt709", (("trc=bt709", "trc=smpte2084"),)),
+                               ("bt709", (("primaries=bt709", "primaries=bt2020"),)),
+                               ("bt709", (("colorspace=bt709", "colorspace=gbr"),)),  # RGB tag, YUV pixels
+                               ("bt601", (("trc=bt709", "trc=arib-std-b67"),))):
+            tags = BT709
+            for old, new in change:
+                tags = tags.replace(old, new)
+            with self.subTest(tags=tags):
+                v, out, _ = self.check("patch", "--compare", self.export(matrix, tags), code=0)
+                self.assertEqual((len(v), {x for vs in v.values() for x in vs}), (10, {"NOT CHECKED"}), out)
+
+    def test_an_srgb_transfer_and_an_rgb_film_are_clean(self):
+        self.check("patch", "--compare", self.export("bt709", BT709.replace("trc=bt709", "trc=iec61966-2-1")), code=0)
+        ffmpeg("-i", self.patch, "-vf", "format=gbrp,setparams=colorspace=gbr:color_primaries=bt709:color_trc=bt709",
+               "-c:v", "libx264rgb", self.path("rgb.mp4"))
+        v, out, _ = self.check("patch", "--compare", self.path("rgb.mp4"), code=0)
+        self.assertEqual({x for vs in v.values() for x in vs}, {"CLEAN"}, out)
+
+    def test_a_percent_sign_in_the_name_is_written_as_it_stands(self):
+        self.check("patch", "--write", self.path("p%02d.png"), "--size", "64x64", code=0)
+        self.assertEqual(sorted(os.listdir(self.dir)), ["p%02d.png", "patch.png"])
+
+    def test_a_named_pipe_is_refused_before_it_is_opened(self):
+        self.refused_unopened("patch", "--compare", self.pipe("film.mp4"))
 
     def test_nothing_to_compare_is_refused(self):
         for args in ([self.path("none.mp4")], [self.export("bt709"), "--at", "9"]):
@@ -255,6 +325,14 @@ class PlanTests(PictureCase):
     def test_a_broken_row_and_an_empty_plan_are_found(self):
         v, _, _ = self.plan("| s1 | Meet |\n", code=1)
         self.assertEqual(v, {"row": ["FOUND"], "scenes": ["FOUND"]})
+
+    def test_control_characters_are_printed_as_spaces(self):
+        _, out, _ = self.plan("| s1\x1b[2K | Meet | flat | Dusk\tnow\x07\x9b1m\x7f. |\n", code=1)
+        self.assertIn("s1 [2K: Dusk now  1m .\n", out)
+        self.assertEqual([c for c in out if c != "\n" and not c.isprintable()], [])
+
+    def test_a_named_pipe_is_refused_before_it_is_opened(self):
+        self.refused_unopened("plan", self.pipe("SPEC.md"))
 
     def test_a_linked_spec_is_refused(self):
         os.symlink(os.path.join(CLEAN_FILM, "SPEC.md"), self.path("LINK.md"))

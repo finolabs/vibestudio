@@ -16,11 +16,11 @@ CLEAN_FILM = os.path.join(FIXTURES, "clean-film")
 SCRIPT_FILM = os.path.join(FIXTURES, "script-film")
 
 
-def run_script(name, *args, env=None):
+def run_script(name, *args, env=None, timeout=300):
     """Run a skill script; return (exit code, stdout, stderr)."""
     proc = subprocess.run(
         [sys.executable, os.path.join(SCRIPTS, name), *args],
-        stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300, env=env,
+        stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout, env=env,
     )
     return proc.returncode, proc.stdout, proc.stderr
 

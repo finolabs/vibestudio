@@ -47,8 +47,12 @@ Whether a reason is good is for the reviewer.
 | | contact, light side | always: no script reads them, the reviewer looks (`pictureStands` in the rubric) |
 | `file` | one colour system | the primaries, transfer or matrix tag is missing (that is FOUND under "colour tags"), or the primaries are not in the script's list |
 | | limited range | the range tag is missing, or the file is RGB |
+| `patch --compare` | every colour | a video's primaries are not `bt709`, or its transfer is neither `bt709` nor `iec61966-2-1`, such as BT.2020 with PQ; or its matrix is `gbr` though its pixels are not RGB. The script cannot decode it, so nothing is compared |
+| | a colour within the threshold | the primaries, transfer, matrix or range tag of a video is missing; the line names it. An RGB video (`gbr`) needs no range tag |
 | `plan` | picture plan | `SPEC.md` has no `### Picture plan` table under `## Look`; nothing else is then checked |
 | | scenes | no `--scenes` |
 | | changes | the table has no column "Changed …" |
 
-`patch` has no such state. A missing file, like any file that cannot be read, exits 2 in every command. Missing colour tags are taken as BT.709, limited range, so `patch --compare` can be CLEAN on a file without tags; run `file` on it too.
+In `patch --compare`, a missing tag is read as BT.709, limited range. A colour beyond the threshold is then still FOUND, but one within it is not CLEAN, because a player may assume another colour system. A matrix the script cannot decode exits 2. A still (PNG, JPEG, WebP, BMP) is compared as it is; its tags are not read.
+
+A missing file exits 2 in every command, like any file that cannot be read or is not a regular file, such as a named pipe.
