@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-29
+
 ### Added
 
 - `storyboard`, a new skill, and `storyboard.py`: storylines in a few sentences, then the script as one page of grey sketches with the lines and descriptions, a fresh reader, and the owner's approval. `page` writes the page; `check` finds gaps, missing or coloured pictures, a wrong shape, drawing in covered areas and what changed since the approval, and with `--shots` the shots that depart from their approved panel; `approve` records the owner's yes to the page given with `--page`, and refuses when the record or a picture changed after that page was written. Tried on one film with 25 panels and one owner.
