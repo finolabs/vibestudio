@@ -4,6 +4,12 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-30
+
+### Fixed
+
+- The manifest description is 157 characters, so the plugin catalog, which accepts 120 to 160, can list this release; no skill or script changed.
+
 ## [0.6.0] - 2026-12-29
 
 ### Added

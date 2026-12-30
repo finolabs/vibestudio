@@ -2,8 +2,8 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "vibestudio",
   "displayName": "Vibestudio",
-  "version": "0.6.0",
-  "description": "Make narrated, code-rendered films with agents: sketched storyboard, creative direction in words, narration, shot-list and frame checks, build compare, delivery check, video review.",
+  "version": "0.6.1",
+  "description": "Make narrated, code-rendered films with agents: sketched storyboard, creative direction, narration, shot-list and frame checks, delivery check, video review.",
   "author": {
     "name": "FINOLABS",
     "url": "https://github.com/finolabs"
