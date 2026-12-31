@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from urllib.parse import unquote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -38,6 +39,9 @@ STILL_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 SEVERITIES = ("P0", "P1", "P2")
 SOURCE_RX = re.compile(r"^(SPEC|BANNED|FACTS|model-sheet|grid|deterministic|rulebook:[A-Za-z0-9]+)$")
 BOX_COLOURS = {"safe": "lime", "caption": "yellow", "warn": "magenta"}
+ENDING_SECTION = "Opening and ending"
+END_WORDS = re.compile(r"\b(ends?|ending|closes|closing|outro|finale|sign[ -]?off|(last|final) (shot|frame|picture))\b", re.I)
+OPEN_WORDS = re.compile(r"\b(opens?|opening|intro|hook|(first) (shot|frame|picture))\b", re.I)
 MAX_TILE_W = 480
 COLS = 6
 
@@ -256,11 +260,11 @@ def is_picture(path):
             or (head[:2] == b"BM" and head[6:10] == b"\0\0\0\0"))
 
 
-def model_sheet(root, path):
-    """The resolved path of path when it is a picture file in the boards/sheets folder of root, and no link in the film
-    folder is on the way to it; otherwise None. root is the film folder's resolved path. The folder is compared by
-    identity (filmdocs.inside), so a letter case the filesystem ignores still matches."""
-    sheets = os.path.join(root, "boards", "sheets")
+def model_sheet(root, path, folder=None):
+    """The resolved path of path when it is a picture file in folder (the boards/sheets folder of root unless given),
+    and no link in the film folder is on the way to it; otherwise None. root is the film folder's resolved path. The
+    folder is compared by identity (filmdocs.inside), so a letter case the filesystem ignores still matches."""
+    sheets = folder or os.path.join(root, "boards", "sheets")
     if not (os.path.isfile(path) and path.lower().endswith(STILL_EXT)) or filmdocs.linked_in_film(root, path) \
             or filmdocs.linked_in_film(root, sheets):
         return None
@@ -332,6 +336,98 @@ def file_list(shot, fixed, sheets):
     return ("{\n" + ",\n".join(body) + "\n}").split("\n")
 
 
+def film_text(root, path):
+    """The text of a regular file inside the film folder that no link leads to; otherwise None."""
+    try:
+        if not filmdocs.inside(root, path) or filmdocs.linked_in_film(root, path) or not os.path.isfile(path):
+            return None
+        return filmdocs.read(path)
+    except (OSError, ValueError):
+        return None
+
+
+def ending_side(*texts):
+    """'ending' or 'opening' from the first text that speaks of one of them alone; None when none does."""
+    for text in texts:
+        end, opening = bool(END_WORDS.search(text)), bool(OPEN_WORDS.search(text))
+        if end != opening:
+            return "ending" if end else "opening"
+    return None
+
+
+def director_ending(root):
+    """None when direction.json names no director. Otherwise (picture paths, lines of the packet) for the elements and
+    references that the approved rules under 'Opening and ending' of the film's own copy give to its ending."""
+    try:
+        name = json.loads(film_text(root, os.path.join(root, "direction.json")) or "{}")["director"]["name"]
+    except (ValueError, KeyError, TypeError, RecursionError):
+        return None
+    if not isinstance(name, str):
+        return None
+    import director  # the plugin's parser of director.md; only a film with a director needs it
+    if not director.NAME.fullmatch(name):
+        return None
+    home = os.path.join(root, ".vibestudio", "directors", name)
+    text = film_text(root, os.path.join(home, "director.md"))
+    rules = (director.parse(text)[3].get(ENDING_SECTION) or []) if text is not None else []
+    found, lines = [], []
+
+    def picture(base, target):
+        path = model_sheet(root, os.path.join(base, target), home)
+        if path and path not in found:
+            found.append(path)
+        return path
+
+    def listed(paths):  # named by path inside the film; the full path is in the file list
+        return quoted("\n".join(f"- Picture: `{os.path.relpath(p, root)}`" for p in paths))
+
+    def heading(title, rule, side):
+        note = [] if side else ["Neither the rule nor the name tells the ending from the opening: this may belong "
+                                "to the opening.", ""]
+        return quoted(f"### {title}") + [""] + note + quoted(f"Rule {rule['Id']}: {rule['Rule']}") + [""]
+
+    seen = set()
+    for rule in (r for r in rules if r["Status"] == "approved"):
+        by_rule, sides = ending_side(rule["Rule"]), []
+        refs = []
+        for item in director.uses(rule):
+            kind, _, value = item.partition(":")
+            if kind == "reference":
+                refs.append(value)
+            if kind != "element":
+                continue
+            card = film_text(root, os.path.join(home, "elements", value, "card.md")) or ""
+            sections = director.card_sections(card)
+            side = by_rule or ending_side(value.replace("-", " ").replace("_", " "), sections.get("Purpose", ""))
+            sides.append(side)
+            if side == "opening" or value in seen:
+                continue
+            seen.add(value)
+            right = sections.get("Right and wrong", "")
+            paths = []
+            for m in director.LINK.finditer(director.CODE.sub("", right)):
+                target = unquote((m.group(1) or m.group(2)).strip("<>").split("#")[0])
+                if target:
+                    path = picture(os.path.join(home, "elements", value), target)
+                    paths += [path] if path and path not in paths else []
+            if paths:
+                lines += heading(f"element `{value}`", rule, side) + listed(paths) + [""]
+                lines += quoted("\n".join(f"{t}:\n{sections[t].strip()}" for t in ("Purpose", "Right and wrong")
+                                          if sections.get(t, "").strip())) + [""]
+        for value in refs:
+            side = by_rule or ending_side(value.replace("-", " ").replace("_", " ").replace(".", " "))
+            if side == "opening" or (not side and sides and all(x == "opening" for x in sides)):
+                continue
+            path = picture(os.path.join(home, "references"), value)
+            if path:
+                lines += heading(f"reference `{value}`", rule, side) + listed([path]) + [""]
+    if not found:
+        return [], ["No picture of the director's ending element is in this packet.", ""]
+    intro = ["The pictures of the director's ending are in `model_sheets`. A card may show wrong examples too: read "
+             "its text below to tell which picture shows what.", ""]
+    return found, intro + lines
+
+
 def cmd_packet(args, profile):
     headers, row, _ = shot_row(args.film, args.shot)
     film_root = os.path.realpath(args.film)  # the model sheets are listed from this resolved path
@@ -399,6 +495,13 @@ def cmd_packet(args, profile):
         L += quoted("\n".join(f"- Model-sheet image: `{os.path.relpath(p, film_root)}`" for p in found))
         L += quoted("\n".join(f"- Model-sheet token unresolved: `{t}`" for t in unresolved))
         L.append("")
+
+    table = filmdocs.shot_table(filmdocs.read(filmdocs.document(args.film, "SHOTS.md")))
+    if table["rows"][-1][headers[0]].replace("`", "").strip() == args.shot:
+        ending = director_ending(film_root)
+        if ending:
+            files += [p for p in ending[0] if p not in files]
+            L += ["## The director's ending", "", *ending[1]]
 
     L += ["## Contact sheet", "",
           "- Full size: the file `contact_sheet` in the file list.",

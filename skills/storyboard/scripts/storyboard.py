@@ -41,6 +41,7 @@ CHROMA = 16  # highest minus lowest channel, above which a pixel has colour
 COLOUR_MAX = 0.01  # % of the picture's pixels; how the thresholds were measured: references/format.md
 STROKE = 100  # difference from the paper at which a pixel is drawing
 DRAWING_MAX = 1.0  # % of a covered area
+REASON_MAX = 200  # characters of an absence reason that a check prints; the page shows it whole
 VIEWER = "viewer"  # the name in a line's 'to' that means whoever watches the film
 PAPER = "format=rgba,split[a][b];[a]lutrgb=r=255:g=255:b=255:a=255[w];[w][b]overlay=format=rgb,"  # white under it
 PAGE_WIDTH, PAGE_WIDTH_WIDE = 620, 1100  # pixels of a picture on the page
@@ -110,8 +111,15 @@ def same(name):
     return " ".join(unicodedata.normalize("NFC", name).split()).casefold()
 
 
+def nobody(name, none):
+    """True when a name in 'to' means nobody. 'viewer' always means someone, whatever the record's word for none is."""
+    return same(name) != VIEWER and says_nothing(name, none)
+
+
 def spoken_to(line):
-    to = line.get("to", [])
+    to = line.get("to")
+    if to is None:  # no 'to', or the null that a record of 0.6.1 may hold
+        return []
     return [to] if isinstance(to, str) else to
 
 
@@ -309,16 +317,23 @@ def check_addressed(rec):
     none, shown = none_word(rec), panels(rec)
     known = {same(n) for n in [line.get("speaker", "") for line in rec["script"]]
              + [n for _, p in shown for n in p.get("who", [])] if not says_nothing(n, none)}
-    found, lacks, kept, no_to, no_who = [], [], [], [], []
+    found, lacks, kept, no_to, no_who = [], [], [], [], {}
+    speaking, present = {}, {}  # read the panels once: the panels of each line, and who is in each panel
+    for _, p in shown:
+        for i in set(p.get("lines", [])):
+            speaking.setdefault(i, []).append(p)
+        who = p.get("who")
+        unsaid = who is None or any(says_nothing(n, none) for n in who)
+        present[p["id"]] = None if unsaid else set(map(same, who))
     for line in rec["script"]:
         name, to = f"line {line['id']}", spoken_to(line)
-        people = [n for n in to if not says_nothing(n, none)]
+        people = [n for n in to if not nobody(n, none)]
         if not to or len(people) < len(to):
             no_to.append(line["id"])
         people = [n for n in people if same(n) != VIEWER]
         if not people:
             continue
-        speak = [p for _, p in shown if line["id"] in p.get("lines", [])]
+        speak = speaking.get(line["id"], [])
         if not speak:
             lacks.append(f"{name} has no panel to look at")
         reasons = {p["id"]: p["absent_reason"] for p in speak if not says_nothing(p.get("absent_reason"), none)}
@@ -327,14 +342,16 @@ def check_addressed(rec):
                 (lacks if speak and len(reasons) == len(speak) else found).append(
                     f"{name} is spoken to {n!r}, who speaks no line and is in no panel's 'who': misspelt?")
         for p in speak:
-            who = p.get("who")
-            if who is None or any(says_nothing(n, none) for n in who):
-                no_who += [] if p["id"] in no_who else [p["id"]]
+            who = present[p["id"]]
+            if who is None:
+                no_who[p["id"]] = None
                 continue
-            out = [n for n in people if same(n) in known and same(n) not in map(same, who)]
+            out = [n for n in people if same(n) in known and same(n) not in who]
             if out and p["id"] in reasons:
-                kept.append((CLEAN, "addressed", f"{p['id']}: {name} is spoken to {', '.join(out)}, not in the picture: "
-                                                 f"{reasons[p['id']]}"))
+                why = reasons[p["id"]]
+                why = why if len(why) <= REASON_MAX else why[:REASON_MAX].rstrip() + "…"
+                kept.append((CLEAN, "addressed",
+                             f"{p['id']}: {name} is spoken to {', '.join(out)}, not in the picture: {why}"))
             elif out:
                 found.append(f"{p['id']}: {name} is spoken to {', '.join(out)}, who is not in the picture; no reason "
                              "('absent_reason')")
@@ -617,7 +634,7 @@ def build_page(rec, film):
         return esc(v) if filled(v) else f'<span class="gap">{esc(label["gap"])}</span>'
 
     def speaker(line):
-        to = [label["viewer"] if same(n) == VIEWER else n for n in spoken_to(line) if not says_nothing(n, none_word(rec))]
+        to = [label["viewer"] if same(n) == VIEWER else n for n in spoken_to(line) if not nobody(n, none_word(rec))]
         return value(line.get("speaker")) + (f" → {esc(', '.join(to))}" if to else "")
 
     def table(rows):
