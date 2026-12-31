@@ -13,7 +13,7 @@ Status: 0.6.1. The [table below](#what-was-proven-and-what-was-not) says what it
 
 ## What you get
 
-- **`storyboard`** takes a film from its brief to an approved script: storylines in a few sentences, then one page with a grey sketch for each shot, its line and what happens in it. `storyboard.py` builds the page, checks it, records your approval of the page you read, not of one changed since, and later lists the shots that depart from it. It does not draw: image agents you name do, or your coding agent draws simple shapes.
+- **`storyboard`** takes a film from its brief to an approved script: storylines in a few sentences, then one page with a grey sketch for each shot, its line and what happens in it. `storyboard.py` builds the page, checks it (for example, that whoever a line is spoken to is in the picture), records your approval of the page you read, not of one changed since, and later lists the shots that depart from it. It does not draw: image agents you name do, or your coding agent draws simple shapes.
 - **`creative-direction`** proposes two or three whole directions for a film (look, colour, motion, music, sound effects, narration manner, who speaks) from your goal and content, checks them and records them in `direction.json`. It proposes in words only: it makes no stills, motion clips, music or voice samples.
 - **`voice`** reads the whole script in one Gemini text-to-speech call with one acting direction per chapter, after a one-line sample on the free key. It checks the take with a local Whisper, then Gemini on the doubtful sentences only, and ends with a list for a person to hear. It can also change one sentence of a finished take, moving later words only when the pauses cannot hold the difference. You choose the voice, accent, gender and tone; there are no defaults, and a take is never overwritten.
 - **`camera-editing`** holds forty-one camera and editing rules. Each carries a tag for how well it is sourced; half have numbers, and about half name no source. `film-qc` measures some of them; the rest are for whoever plans or reviews the shots.
@@ -66,7 +66,7 @@ See [Install](#install) for how to check the install.
 
 | Part | Tried on real films | Not proven |
 |---|---|---|
-| `storyboard` | One film of 2 minutes 43 seconds: 25 panels, all drawn by one image agent, approved by one owner after two panels were changed | Another film or owner, several image agents on one film, panels drawn as simple shapes, an agent that follows the skill's text alone |
+| `storyboard` | One film of 2 minutes 43 seconds: 25 panels, all drawn by one image agent, approved by one owner after two panels were changed | Another film or owner, several image agents on one film, panels drawn as simple shapes, an agent that follows the skill's text alone, the check of who is spoken to, the questions added after that film |
 | `creative-direction` | No: two synthetic briefs, whose directions the maintainer accepted | A whole film made from one of its directions |
 | `voice`: read and check | No: tests with recorded answers and a stand-in for Whisper | The local Whisper step on a real take |
 | `voice`: change one line | One line of a real take remade, with no later sound moved | A sentence the pauses cannot hold; nobody has listened to a join yet |
