@@ -28,7 +28,7 @@ For a series, get the list of **what every episode must carry** from the directo
 Propose two or three storylines in words, a few sentences each. For each one give:
 
 - **the message**: one whole sentence that someone who has not seen the film understands. Does it name the action that really fixes the problem, and say what for, as advice and not as an order?
-- **the need**: what the character needs, what stops it, and what happens if it fails. A teaching film puts its lesson in the way of that need. When a weaker way fails in the story, did the character do it properly first?
+- **the need**: what the character needs, what stops it, and what happens if it fails. A teaching film puts its lesson in the way of that need. List every try that fails, not only the first: did the character do each one properly, or does it fail only because it was done by halves?
 - **the next episode**, in a series: is its title settled, and can someone who has not seen the plan say from it what that episode teaches?
 - **the narration manner**: an id from the manners in `../../data/sounds.json`, told to the owner in plain words. A manner the director or the user has settled is the same for all.
 
@@ -46,7 +46,7 @@ Write the lines in the chosen manner and in the film's own language, and read th
 4. **The cause.** What in each scene makes the next one happen? A line that carries the cause is not the one to cut for length.
 5. **The facts.** Do the story's facts fit each other: dates, places, who knows what, who holds what? Read them side by side; no single line shows such a hole, and the trial's fresh reader missed one. Would a listener take the spoken condition of a study the way the study meant it? Is a line about what a real product answers marked provisional, in `notes` of `storyboard.json`, until the product has answered?
 6. **The first mention.** Does each character's first mention tell a newcomer the age, role and place that matter later?
-7. **The address.** Who says what to whom, and what does each call itself? Write it in `notes`, one sentence for each speaker and listener. Does every line between two characters fit it?
+7. **The address.** Who says what to whom, and what does each call itself? Write it in `notes`, one sentence for each speaker and listener. Go through the pairs one by one, a younger speaker to an elder first: does every line fit, the polite words of the film's language included?
 8. **The line alone.** Would this character do this verb, and can an outsider say what the line means without the next one?
 9. **The series.** Is everything on the list of step 1 there?
 
