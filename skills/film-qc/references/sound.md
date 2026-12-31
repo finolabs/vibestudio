@@ -62,9 +62,9 @@ FOUND: a cue with `"sounds": true` that no sound names; a sound naming a cue tha
 | length | The mix's sound ends more than a frame before the cue file's `end`. A frame is the mix's own picture frame, or 1/24 s when it has no picture. |
 | holes | A stretch longer than `limits.hole_s` in which every channel stays under -60 dB, after what `quiet` covers is taken away. A `quiet` span reaches one frame past its ends. |
 | parts | Each shot's integrated loudness (ITU-R BS.1770 gating of ffmpeg's `ebur128` momentary values) is further than `limits.part_lu` from the whole mix's. A shot wholly inside `quiet` is left out. A shot with no full 400 ms block, so anything under 0.4 s and some up to 0.5 s, is NOT CHECKED. |
-| sounding cues | Needs `--effects`. The stem is read in 10 ms steps. From 0.10 s before the cue to 0.25 s after it, some step must be above -60 dB and at least 6 dB above the median of the 100 ms before that step, or the cue is FOUND. A cue named only by music or ambience is NOT CHECKED, as the stem does not hold it. |
+| sounding cues | Needs `--effects`. The stem is read in 10 ms steps. From 0.10 s before the cue to 0.25 s after it, some step must be above -60 dB and at least 3 dB above the median of the 100 ms before that step, or the cue is FOUND. A cue named only by music or ambience is NOT CHECKED, as the stem does not hold it. |
 
-Limits of the last measure: a sound that fades in slowly, or starts under a louder one that is still ringing, may be reported although it is there; another effect starting inside the window counts for this cue. Listen at the time named.
+Limits of the last measure: a sound that fades in slowly, or starts under a louder one that is still ringing, may be reported although it is there; another effect starting inside the window counts for this cue. Listen at the time named. The 3 dB was set on one film, so a soft or overlapped sound may still be reported.
 
 ## Result
 

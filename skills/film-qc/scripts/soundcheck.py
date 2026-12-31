@@ -41,7 +41,7 @@ BLOCK_S, STEP_S = 0.4, 0.1  # ebur128's momentary block and how often it gives o
 FRAME_S = 1 / 24  # "a frame" for a mix with no picture: the longest of the usual frames
 STEM_RATE, HOP = 16000, 160  # the effects stem is read in 10 ms steps
 BEFORE_S, AFTER_S = 0.1, 0.25  # a sound may start this long before or after its cue
-RISE_DB, PAST_STEPS = 6.0, 10  # it must stand this far above the median of the 100 ms before it
+RISE_DB, PAST_STEPS = 3.0, 10  # it must stand this far above the median of the 100 ms before it
 FLOOR_DB = -120.0
 
 

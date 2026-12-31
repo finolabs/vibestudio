@@ -18,7 +18,7 @@ CUES = [("01-click", "01", 1.0), ("02-turn", "02", 3.0), ("03-send", "03", 5.0)]
 BED, BEEP = 0.1, 0.4  # amplitudes of the music bed and of an effect
 
 
-def write_wav(path, seconds=END, bed=BED, beeps=(1.0, 3.0, 5.0), hole=None, ending=None):
+def write_wav(path, seconds=END, bed=BED, beeps=(1.0, 3.0, 5.0), hole=None, ending=None, beep=BEEP):
     """A 220 Hz bed with a 0.2 s 880 Hz beep at each time in `beeps`; `hole` (from, to) is digital silence;
     `ending` (from, gain) lowers everything from that time on."""
     out = array.array("h")
@@ -26,7 +26,7 @@ def write_wav(path, seconds=END, bed=BED, beeps=(1.0, 3.0, 5.0), hole=None, endi
         t = i / RATE
         v = bed * math.sin(2 * math.pi * 220 * t)
         if any(b <= t < b + 0.2 for b in beeps):
-            v += BEEP * math.sin(2 * math.pi * 880 * t)
+            v += beep * math.sin(2 * math.pi * 880 * t)
         if hole and hole[0] <= t < hole[1]:
             v = 0
         if ending and t >= ending[0]:
@@ -115,6 +115,13 @@ class MixTests(SoundCase):
     def test_a_removed_sound(self):
         out = self.check_mix(self.mix_file(beeps=(1.0, 5.0)), "--effects", self.stem(beeps=(1.0, 5.0)), code=1)
         self.assert_only(out, ("02-turn", "3.000 s", "dB"))
+
+    def test_a_sound_that_rises_about_4_db_passes(self):
+        stem = self.mix_file("effects.wav", beep=1.23 * BED)  # over a steady bed: 10*log10(1 + 1.23**2) = 4 dB
+        self.assert_only(self.check_mix(self.mix_file(), "--effects", stem, code=0))
+        stem = self.mix_file("effects.wav", beep=1.23 * BED, beeps=(1.0, 5.0))
+        out = self.check_mix(self.mix_file(), "--effects", stem, code=1)
+        self.assert_only(out, ("02-turn", "3.000 s", "(at least 3)"))
 
     def test_a_hole(self):
         out = self.check_mix(self.mix_file(hole=(6.5, 7.5)), code=1)
