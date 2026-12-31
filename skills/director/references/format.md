@@ -43,6 +43,8 @@ The six sections, with these headings: `Telling`, `Design`, `Camera`, `Sound`, `
 - **Uses.** What carries the rule: `element:<id>`, `token:<group>.<name>`, `reference:<file>`, or `-`. Several are separated by commas.
 - **Source.** Who or what says it, and the date.
 
+A rule under `Opening and ending` says in English which of the two it is about: "opening" or "ending" stands in the rule, in the id of its element or in the `Purpose` of the element's card. The review packet of a film's last shot carries the pictures of the approved ending rules, and finds them by that word.
+
 Rules stand only in these tables. A note about a rule belongs in its row or on an element's card.
 
 `new` writes `Version: 1` and `Made from: nothing yet`; replace the second when you write the first rule. `Version` is a whole number from 1. It goes up by one each time the owner approves a change.
@@ -68,6 +70,8 @@ One card for each element, with these headings:
 - `Right and wrong`: pictures or sounds side by side, as Markdown links, so that `check` can find a missing one; a file name in backticks is not checked. `None yet` until there are some.
 
 A voice element may also hold `voice.json`, its voice card: see [voice-card.md](voice-card.md).
+
+A sound element holds the approved sound file, and its card says under `Purpose` what the sound stands for, and under `How to use` its source and licence. A film that uses it copies these into its own `sound.json`.
 
 ## What `check` reports
 

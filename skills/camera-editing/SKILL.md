@@ -28,11 +28,32 @@ Read the whole rulebook once before the first of these steps in a film, then ret
    ```
 
    A shot that departs from its panel says `departs: ` and why in its `Notes`; tell the owner about each one.
-3. For each shot in the shot list, record what the rulebook checks: shot size, angle, the move and its motive, screen direction (and the isometric azimuth if the scene uses one), duration, on-screen text, and any transition. When `SPEC.md` has a picture plan, take the distance and lens from the scene's row, and the angle too when there is no approved panel; without one, write it first with `../creative-direction/references/cinematography.md`, which says how to choose them.
+3. For each shot in the shot list, record what the rulebook checks: shot size, angle, the move and its motive, screen direction (and the isometric azimuth if the scene uses one), duration, on-screen text, and any transition. Where does the story's emotional music enter, grow and settle? Mark the three shots in their `Notes`. When `SPEC.md` has a picture plan, take the distance and lens from the scene's row, and the angle too when there is no approved panel; without one, write it first with `../creative-direction/references/cinematography.md`, which says how to choose them.
 4. Cite rules by id (for example `A3`, `F28`) when you explain a choice or a deviation. A deliberate break of a rule is written into the shot list with its reason.
 5. Grade each problem with the rulebook's severity: P0 blocks hand-off, P1 is a measurable rule broken, P2 is advice.
 
 The step is done when every shot row carries the fields in step 3, the check in step 2 reports nothing FOUND, and every P0 and P1 you can see is fixed or written down with its reason.
+
+## Acting, before a shot is built
+
+Write one table for each scene, from the approved take and not from the script: how the voice says a phrase decides what the face does.
+
+| Phrase | How the voice says it, stressed word and its time | Feeling | Face | Body |
+|---|---|---|---|---|
+| "It was here a minute ago." | Fast, rising; "here", 3.42 s | Alarm | Eyes wide, brows up | Leans over the empty hook |
+
+- Does the face change where the voice changes, and on the stressed word?
+- Does any expression stand twice in a row?
+- Before anyone looks at the whole shot, make a strip of the character alone from the built shot. Can you tell from it what is felt, without the sound?
+
+## A shorter version for one platform
+
+The approved film stays as it is; the platform that needs a shorter one gets its own file.
+
+- Which whole passages can go? Take out passages, not words, and add no new line.
+- Is the sound built again from its parts on the new times? A cut through the finished mix is heard in the music.
+- What does the viewer lose? Give the owner a table: each passage taken out, and what the viewer no longer learns or feels.
+- Does the text of the post promise anything in that table? Check it line by line.
 
 ## Who checks what
 

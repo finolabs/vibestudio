@@ -48,7 +48,7 @@ Then answer these questions in writing for yourself, and change the script where
 2. **The ordinary way out.** What would an ordinary person do first here, and why does it not work?
 3. **The change of mind.** What does the character see, hear or remember that makes it change its mind?
 4. **The cause.** What in each scene makes the next one happen? A line that carries the cause is not the one to cut for length.
-5. **The facts.** Do the story's facts fit each other: dates, places, who knows what, who holds what? Read them side by side; no single line shows such a hole, and the trial's fresh reader missed one. Would a listener take the spoken condition of a study the way the study meant it? Is a line about what a real product answers marked provisional, in `notes` of `storyboard.json`, until the product has answered?
+5. **The facts.** Do the story's facts fit each other: dates, places, who knows what, who holds what? Read them side by side; no single line shows such a hole, and the trial's fresh reader missed one. Would a listener take the spoken condition of a study the way the study meant it? Does a cited study have a passage of its own: who did it, when, what they asked, what came out, and one number checked in the source? Is any of its authors someone the film must not name or show? Is a line about what a real product answers marked provisional, in `notes` of `storyboard.json`, until the product has answered?
 6. **The first mention.** Does each character's first mention tell a newcomer the age, role and place that matter later?
 7. **The address.** Who says what to whom, and what does each call itself? Write it in `notes`, one sentence for each speaker and listener. Go through the pairs one by one, a younger speaker to an elder first: does every line fit, the polite words of the film's language included?
 8. **The line alone.** Would this character do this verb, and can an outsider say what the line means without the next one?
@@ -99,4 +99,4 @@ python3 scripts/storyboard.py approve FILM_DIR/storyboard.json --page PAGE.html 
 
 Copy the approved lines, unchanged and with the same ids, into the film's script file: `voice`, `direction.py` and `shotlint.py` read the narration there, not in `storyboard.json`.
 
-Done when `check` says CLEAN for `approval`. Tell the owner what comes next: the look, in `creative-direction` from its section 3; then the picture plan and stills. The shot list starts from these panels (`camera-editing`).
+Done when `check` says CLEAN for `approval`. Tell the owner what comes next: the look, in `creative-direction` from its section 3; then the picture plan and stills. The shot list starts from these panels (`camera-editing`), and marks where the music of the story's emotional passage enters, grows and settles.

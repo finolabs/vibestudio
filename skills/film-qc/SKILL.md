@@ -1,11 +1,11 @@
 ---
 name: film-qc
-description: Check a film's shot list, rendered shots, builds and finished file against its approved SPEC, ASSETS, FACTS, model sheets, layout grid and delivery targets before the owner sees them. Use before building a shot ("lint the shot list"), after rendering a shot ("critique this shot"), after re-timing or rebuilding a film ("compare the two builds"), at the self-review step before hand-off, and on the finished file ("is this ready to deliver").
+description: Check a film's shot list, rendered shots, builds and finished file against its approved SPEC, ASSETS, FACTS, model sheets, layout grid and delivery targets before the owner sees them. Use before building a shot ("lint the shot list"), after rendering a shot ("critique this shot"), after re-timing or rebuilding a film ("compare the two builds"), after the sound is mixed ("is a sound missing"), at the self-review step before hand-off, and on the finished file ("is this ready to deliver").
 ---
 
 # film-qc
 
-Five scripts so that agents, not the owner, catch a film's defects first: `shotlint.py`, `framecritic.py`, `picturecheck.py`, `buildcompare.py` and `delivery.py`. They read the film and never write to its folder. Project values (grid, banned camera terms, shot-size words, markers, thresholds, delivery targets) come from a JSON profile passed with `--profile` to all but `picturecheck.py`, `buildcompare.py` and `framecritic.py report`, which need none; `references/profile.md` explains each field.
+Six scripts so that agents, not the owner, catch a film's defects first: `shotlint.py`, `framecritic.py`, `picturecheck.py`, `buildcompare.py`, `soundcheck.py` and `delivery.py`. They read the film and never write to its folder. Project values (grid, banned camera terms, shot-size words, markers, thresholds, delivery targets) come from a JSON profile passed with `--profile` to all but `picturecheck.py`, `buildcompare.py`, `soundcheck.py` and `framecritic.py report`, which need none; `references/profile.md` explains each field.
 
 Scripts are stdlib Python 3 and need `ffmpeg`/`ffprobe` on the PATH. Paths below are relative to this skill folder.
 
@@ -43,6 +43,8 @@ Write all output under one `--out` folder outside the film, for example `exports
    For a clip that holds more than this shot, add `--input-start S` (the film time at which the clip starts). To see chosen moments instead of the profile's step, add `--at 1.6,2.2`: film times in a clip, shown in the order given; a time outside the shot or the clip, or `--at` with a still, is refused. In an AVI the frame can be one off, or appear for a time before the first frame, because AVI stores no display times; convert it to MP4 first. This writes `sheet.png`, `sheet-360.png`, `index.json` (tile → film time) and `deterministic.json` (black first frame, frozen stretches, wrong length).
 2. **Packet.** `python3 scripts/framecritic.py packet --film FILM_DIR --profile PROFILE --shot ID --sheet-dir OUT/sheet --out OUT/packet`
    The packet reads a model sheet only if it is an image file (PNG, JPEG, WebP or BMP) in the film's `boards/sheets/` folder; any other file named in `ASSETS.md`, and a sheet that cannot be read, is reported as unresolved.
+
+   For the last shot in the shot list, the packet of a film with a director also carries the pictures of its ending element, taken from the approved rules under "Opening and ending" in the film's own copy of the director. A card may show wrong examples too, so the packet quotes the card's text, which says which picture is which.
 
    Image suffixes: a still given to `sheet --input` and a model sheet named by path or file name in `ASSETS.md` may end in `.png`, `.jpg`, `.jpeg`, `.webp` or `.bmp`, in either case of letters. A model sheet named by its short name (`01`, `01-hero`) is found only as a `.png` file. The contact sheets `sheet` writes are PNG.
 3. **Reviewer.** Run the reviewer in a fresh context, never in the context that made the shot. On Claude Code, call the `qc-critic` agent with the absolute path of `OUT/packet/packet.md` and the round number. Elsewhere, start a fresh subagent and give it the instructions in `references/qc-critic.md` plus the packet path. Save its reply, unchanged, as `OUT/findings-rN.json`.
@@ -82,6 +84,22 @@ For every shot in both builds, `compare` prints its shift and one verdict: `same
 
 It proves one frame per shot, at the shot's middle, and the timing the cue files declare. It does not see the motion between frames, the sound, a change of colour alone, or a cue file that does not match its own film. A person still watches every shot that is not `same`, listens to the mix where cues moved, and checks the joins between shots.
 
+## The sound: register and mix
+
+The film's sounds stand in `sound.json`, each with its source, licence and cues, and the build marks a cue that is heard with `"sounds": true`. Read `references/sound.md` before you write the register.
+
+```
+python3 scripts/soundcheck.py register FILM_DIR --cues CUES.json [--final]
+python3 scripts/soundcheck.py mix FILM_DIR MIX --cues CUES.json [--effects STEM]
+```
+
+- `register`, whenever a sound or a sounding cue is added, and before the mix: a cue without a sound, a sound without a cue, a missing file, source or licence. With `--final`, before delivery, a sound that is not approved is FOUND too.
+- `mix`, after every mix: a sound that ends before the picture, a hole, a part far from the film's own loudness, a sounding cue at which nothing starts.
+- Does the build export the effects alone, as a stem on the film's own times? Only with `--effects` is a removed effect looked for; it asks for a rise of 3 dB at the cue, a limit set on one film.
+- `limits` have no defaults. Without `hole_s` and `part_lu` in the register, holes and parts are NOT CHECKED; take the values from a mix the owner approved.
+
+Exit 0 means nothing FOUND, 1 at least one, 2 bad usage or an unreadable file. It does not hear whether a sound fits, or whether a voice is understood: a person listens to the whole mix.
+
 ## A film with a director
 
 When the film has a director (the `director` skill), each element that is seen is a model sheet too: copy its reference picture into the film's `boards/sheets/` and name it in `ASSETS.md`, so that the reviewer compares the frame with it. When its card has no picture yet, say so in the report. A voice or a sound is compared with its reference by ear, and the user is the judge. Run the checks the element's card names, after saying which file you run. A shot that redraws an element instead of using it is P0 `model-sheet`.
@@ -91,6 +109,8 @@ When the film has a director (the `director` skill), each element that is seen i
 - A P0 blocks hand-off to the owner. Fix the shot, render it again, and repeat steps 1–4 with the next round number.
 - At most two fix rounds per shot. After the second, hand the clip over with its latest `REVIEW-<shot>.md`; the remaining findings travel with the clip and the owner decides.
 - P1 findings are fixed when cheap, otherwise listed in the hand-off. P2 findings are advice.
+- Once the owner has approved the pilot shot, build and check the rest without asking, and show it once, on the joined film, unless they want to see more. Whatever only the owner can give, such as an account or a recording, is asked for early.
+- With the pilot, look for the film's documents: `BRIEF.md`, `SPEC.md`, `FACTS.md`, `DECISIONS.md`, `ASSETS.md`. Report a missing one now, while the reasons are still known.
 - The reviewer judges; it does not edit. Whoever made the shot applies fixes.
 - Before the owner sees stills, put them beside the approved sample for light, colour and lens, and beside their approved panels when there are any, and say what the stills decide and what they do not.
 - When a prop fails twice for its shape, change what it does, not its shape again.
@@ -106,11 +126,16 @@ python3 scripts/delivery.py FILM --profile PROFILE [--target SECONDS]
 
 It prints one PASS or FAIL line per check, with what it found and what the profile asks: video codec, profile and pixel format; frame size; sound codec, sample rate and channels; faststart (the `moov` box before `mdat`); length (under the maximum, and within the tolerance of `--target` when given); integrated loudness; true peak. Every target comes from the profile's `delivery` block. The block's `manual` checks follow as MANUAL lines: someone has to look or listen, and they never count as passed. Exit 0 means every check passed, 1 means at least one FAIL, 2 means bad usage, a missing or wrong `delivery` field, or an unreadable file. A FAIL blocks delivery: fix the film's build and run the check again. Report the MANUAL lines to whoever does them. It does not read the colour tags; run `picturecheck.py file` on the same file for those.
 
+## After approval: close the film
+
+Can someone change this film a year from now? Put what the final was made from into one kit: the sources, the takes and sounds it uses, its final segments and the film's documents, without drafts or keys. Then prove it: unpack the kit in an empty folder, rebuild the film from it alone, and compare the result with the approved film (`buildcompare.py compare`). Done when the rebuild matches; a list of files does not show what is missing.
+
 ## References
 
 - `references/rubric.md`: the reviewer's checklist and the P0/P1/P2 grammar.
 - `references/findings.schema.json`: the reviewer's reply format (`report` enforces it).
 - `references/profile.md` and `references/profile.example.json`: the profile fields.
 - `references/picture.md`: what `picturecheck.py` measures, its thresholds and their limits.
-- `references/cues.md`: the cue file a build writes and the sound mix and `buildcompare.py` read.
+- `references/cues.md`: the cue file a build writes and the sound mix, `buildcompare.py` and `soundcheck.py` read.
+- `references/sound.md`: the sound register, and what `soundcheck.py` measures.
 - Rule ids such as `A1`, `A3`, `F28`, `J38`, `J39` refer to the camera and editing rulebook in the `camera-editing` skill.
