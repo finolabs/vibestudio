@@ -75,7 +75,7 @@ def load_register(film):
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         raise InputError(f"{path} is not valid JSON: {exc}") from None
     if not isinstance(data, dict) or not is_finite(data.get("version")):
         raise InputError(f"{path}: must be an object with a number 'version'")
@@ -117,11 +117,7 @@ def load_register(film):
 def load_film(args):
     register = load_register(args.film)
     film_input(args.cues)
-    cues = load_cues(args.cues)
-    for c in cues["cues"]:
-        if "sounds" in c and not isinstance(c["sounds"], bool):
-            raise InputError(f"{args.cues}: cue '{c['id']}': 'sounds' must be true or false")
-    return register, cues
+    return register, load_cues(args.cues)
 
 
 def named(s):
@@ -144,11 +140,13 @@ def check_register(register, cues, final):
         times = [f"{by_id[c]['time']:.3f}" for c in named(s) if c in by_id]
         return f"at {', '.join(times)} s" if times else "no film time (no cue)"
 
-    ids = [s["id"] for s in sounds]
-    for i in dict.fromkeys(ids):
-        if ids.count(i) > 1:
-            where = "; ".join(at(s) for s in sounds if s["id"] == i)
-            res.append((FOUND, "two ids alike", f"'{i}' is the id of {ids.count(i)} sounds, {where}"))
+    alike = {}
+    for s in sounds:
+        alike.setdefault(s["id"], []).append(s)
+    for i, same in alike.items():
+        if len(same) > 1:
+            where = "; ".join(map(at, same))
+            res.append((FOUND, "two ids alike", f"'{i}' is the id of {len(same)} sounds, {where}"))
     for s in sounds:
         who = f"sound {s['id']}"
         for c in named(s):
@@ -191,7 +189,13 @@ def frame_length(path):
 
 
 def sound_in(path):
-    return [*AUDIO_IN, "-i", film_input(path), "-t", str(MAX_DURATION_S), "-map", "0:a:0", "-vn"]
+    # A second past the limit is read, so that a longer file is seen to be longer and not cut to it.
+    return [*AUDIO_IN, "-i", film_input(path), "-t", str(MAX_DURATION_S + 1), "-map", "0:a:0", "-vn"]
+
+
+def within_limit(path, seconds):
+    if seconds > MAX_DURATION_S:
+        raise InputError(f"{path}: longer than the limit of {MAX_DURATION_S} s")
 
 
 def measure(path, hole_s):
@@ -205,6 +209,7 @@ def measure(path, hole_s):
     if not samples or not int(samples[1]):
         raise InputError(f"{path}: no sound could be read")
     length = int(samples[1]) / RATE
+    within_limit(path, length)
     log = filter_log(err, "silencedetect")
     starts = [max(0.0, float(x)) for x in re.findall(r"silence_start:\s*(-?[\d.]+)", log)]
     ends = [float(x) for x in re.findall(r"silence_end:\s*(-?[\d.]+)", log)]
@@ -246,6 +251,7 @@ def levels(path):
     samples.frombytes(out[:len(out) // 4 * 4])
     if sys.byteorder == "big":
         samples.byteswap()
+    within_limit(path, len(samples) / 2 / STEM_RATE)
     res = []
     for i in range(0, len(samples), 2 * HOP):
         part = samples[i:i + 2 * HOP]
@@ -286,7 +292,9 @@ def check_effects(register, cues, stem):
             res.append((FOUND, "sounding cue", f"{where}: nothing starts from {max(0, c['time'] - BEFORE_S):.3f} to "
                                                f"{c['time'] + AFTER_S:.3f} s; the level rises {got:.1f} dB "
                                                f"(at least {RISE_DB:g})"))
-    if not any(v == FOUND for v, *_ in res):
+    if not looked:
+        res.append((NOT_CHECKED, "sounding cues", f"none looked at, 0 to {cues['end']:.3f} s"))
+    elif not any(v == FOUND for v, *_ in res):
         res.append((CLEAN, "sounding cues", f"a sound starts at each of {looked} looked at, 0 to {cues['end']:.3f} s"))
     return res
 
@@ -337,7 +345,9 @@ def check_mix(register, cues, mix, stem):
                 parts.append((FOUND, where, f"{span}: {own:.1f} LUFS, {abs(own - whole):.1f} LU "
                                             f"{'under' if own < whole else 'over'} the mix's {whole:.1f} "
                                             f"(at most {part_lu:g})"))
-        if not any(v == FOUND for v, *_ in parts):
+        if not read:
+            parts.append((NOT_CHECKED, "parts", f"{over}: 0 shots read"))
+        elif not any(v == FOUND for v, *_ in parts):
             parts.append((CLEAN, "parts", f"{over}: {read} shots read, each within {part_lu:g} LU of the mix's "
                                           f"{whole:.1f} LUFS"))
         res += parts
@@ -363,12 +373,12 @@ def main(argv=None):
             res = check_register(register, cues, args.final)
         else:
             res = check_mix(register, cues, args.mix, args.effects)
-    except (InputError, OSError, ValueError) as exc:
+        out = "\n".join([*(f"{verdict:<12} {plain(name)}: {plain(text)}" for verdict, name, text in res), NOTE])
+        out.encode("utf-8")  # a lone surrogate from a JSON file stops here, before half a report is out
+    except (InputError, OSError, ValueError, RecursionError) as exc:
         print(f"soundcheck: {plain(exc)}", file=sys.stderr)
         return 2
-    for verdict, name, text in res:
-        print(f"{verdict:<12} {plain(name)}: {plain(text)}")
-    print(NOTE)
+    print(out)
     return 1 if any(v == FOUND for v, *_ in res) else 0
 
 

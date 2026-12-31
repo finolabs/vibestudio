@@ -55,7 +55,7 @@ FOUND: a cue with `"sounds": true` that no sound names; a sound naming a cue tha
 
 ## `mix FILM_DIR MIX --cues CUES.json [--effects STEM]`
 
-`MIX` is the finished film or its sound. `STEM` is the effects alone, on the film's own timeline.
+`MIX` is the finished film or its sound. `STEM` is the effects alone, on the film's own timeline. Either one longer than 1800 s (30 minutes) is refused.
 
 | Check | Measure |
 |---|---|

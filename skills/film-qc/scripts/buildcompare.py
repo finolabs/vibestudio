@@ -139,6 +139,8 @@ def validate(data):
         if not fields("cues", i, c, ("id", "shot", "time", "what"), ("time",)):
             continue
         name = entry("cues", i, c)
+        if "sounds" in c and not isinstance(c["sounds"], bool):
+            errs.append(f"{name}: 'sounds' must be true or false")
         if c["id"] in seen:
             errs.append(f"{name}: repeated cue id")
             continue
@@ -166,7 +168,7 @@ def load_cues(path):
             data = json.load(f, parse_constant=lambda c: float(c))
     except OSError as exc:
         raise InputError(f"cannot read {path}: {exc.strerror or exc}")
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         raise InputError(f"{path} is not valid JSON: {exc}")
     errs = validate(data)
     if errs:

@@ -8,9 +8,14 @@ import tempfile
 import time
 import unittest
 import wave
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import ffmpeg, run_script  # noqa: E402
+from helpers import SCRIPTS, ffmpeg, run_script  # noqa: E402
+from voice_fixtures import quiet  # noqa: E402
+
+sys.path.insert(0, SCRIPTS)
+import soundcheck  # noqa: E402
 
 RATE = 16000
 END = 8.0
@@ -231,6 +236,57 @@ class RegisterTests(SoundCase):
         self.check_register(code=0)
 
 
+class NothingReadTests(SoundCase):
+    def test_no_shot_long_enough_is_not_checked(self):
+        self.cues(shots=[(f"{n + 1:02d}", n * 0.25, (n + 1) * 0.25) for n in range(32)])
+        with open(self.path("cues.json")) as f:
+            data = json.load(f)
+        for c in data["cues"]:
+            c["shot"] = f"{int(c['time'] / 0.25) + 1:02d}"
+        with open(self.path("cues.json"), "w") as f:
+            json.dump(data, f)
+        out = self.check_mix(self.mix_file(), code=0)
+        self.assert_not_checked(out, "parts", "0 shots read")
+        self.assertNotIn("CLEAN        parts", out)
+
+    def test_no_sounding_cue_looked_at_is_not_checked(self):
+        ids = [c[0] for c in CUES]
+        for sounding, one in (((False, False, False), sound(kind="music", cues=[])),
+                              ((True, True, True), sound(kind="music", cues=ids))):
+            with self.subTest(sounding):
+                self.cues(sounding=sounding)
+                self.register(sounds=[one])
+                out = self.check_mix(self.mix_file(), "--effects", self.stem(), code=0)
+                self.assert_not_checked(out, "sounding cues", "none looked at")
+                self.assertNotIn("CLEAN        sounding cues", out)
+
+
+class LimitTests(SoundCase):
+    def test_a_mix_or_stem_over_the_limit_is_refused(self):
+        mix, long = self.mix_file(), self.mix_file("long.wav", seconds=END + 2)
+        args = ["mix", self.dir, "--cues", self.path("cues.json")]
+        with mock.patch.object(soundcheck, "MAX_DURATION_S", int(END) + 1):
+            for files in ((long,), (mix, "--effects", long)):
+                with self.subTest(files):
+                    code, out, err = quiet(soundcheck.main, [*args, *files])
+                    self.assertEqual((code, out), (2, ""), err)
+                    self.assertIn(f"limit of {int(END) + 1} s", err)
+
+    def test_ids_are_not_counted_one_against_all(self):
+        compared = []
+
+        class Id(str):
+            __hash__ = str.__hash__
+
+            def __eq__(self, other):
+                compared.append(1)
+                return str.__eq__(self, other)
+
+        sounds = [sound(Id(f"s{n}"), cues=[], path=self.path("beep.wav")) for n in range(200)]
+        soundcheck.check_register({"sounds": sounds}, {"cues": [], "end": END}, False)
+        self.assertLess(len(compared), len(sounds))
+
+
 class RefusalTests(SoundCase):
     def refused(self, *args):
         out, err = self.run_check(*args, code=2)
@@ -274,6 +330,19 @@ class RefusalTests(SoundCase):
     def test_a_sounds_flag_that_is_not_true_or_false(self):
         self.cues(sounding=("yes", True, True))
         self.refused_register("'sounds'")
+
+    def test_hostile_json_ends_in_one_line(self):
+        register = ("register", self.dir, "--cues", self.path("cues.json"))
+        for name in ("sound.json", "cues.json"):
+            with self.subTest(name):
+                self.register()
+                self.cues()
+                with open(self.path(name), "w") as f:
+                    f.write("[" * 100000 + "]" * 100000)
+                self.assertEqual(len(self.refused(*register).strip().splitlines()), 1)
+        self.cues()
+        self.register(sounds=[sound("a\ud800", licence="")])
+        self.assertEqual(len(self.refused(*register).strip().splitlines()), 1)
 
     def test_unreadable_inputs(self):
         with open(self.path("text.wav"), "w") as f:
