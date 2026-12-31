@@ -770,5 +770,157 @@ class SchemaFile(unittest.TestCase):
         self.assertEqual(schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
 
 
+DIRECTOR = """# Director: paper
+
+Version: 1
+Made from: an invented film
+
+## Opening and ending
+
+| Id | Rule | Strength | Status | Uses | Source |
+|---|---|---|---|---|---|
+| O1 | The film opens on the folded sail | fixed | approved | element:sail, reference:first.png | owner |
+| O2 | The film ends on the paper boat | fixed | approved | element:boat, reference:last.png | owner |
+| O3 | The ending may hold a kite | default | open | element:kite | owner |
+"""
+
+CARD = """# {name}
+
+## Purpose
+
+{purpose}
+
+## Right and wrong
+
+Right: ![right](right.png)
+Wrong: ![wrong](wrong.png)
+{extra}
+"""
+
+
+class DirectorEndingTests(unittest.TestCase):
+    """The packet of the last shot carries the pictures of the director's ending element."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.root = os.path.realpath(cls.tmp.name)
+        cls.base = copy_film_with_sheets(os.path.join(cls.root, "base"))
+        cls.picture = os.path.join(cls.base, "boards", "sheets", "01-props.png")
+        cls.sheet_dir = os.path.join(cls.root, "sheet")
+        code, _, err = run_script("framecritic.py", "sheet", "--film", cls.base, "--profile", PROFILE, "--shot", "02",
+                                  "--input", os.path.join(cls.base, "boards", "02.png"), "--out", cls.sheet_dir)
+        assert code == 0, err
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(dir=self.root)
+        self.addCleanup(tmp.cleanup)
+        self.film = os.path.join(tmp.name, "film")
+        self.out = os.path.join(tmp.name, "packet")
+        shutil.copytree(self.base, self.film)
+        self.home = os.path.join(self.film, ".vibestudio", "directors", "paper")
+
+    def write(self, rel, text):
+        path = os.path.join(self.home, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def pic(self, rel):
+        path = os.path.join(self.home, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        shutil.copyfile(self.picture, path)
+
+    def director(self, text=DIRECTOR):
+        write_json(os.path.join(self.film, "direction.json"), {"director": {"name": "paper", "version": 1}})
+        self.write("director.md", text)
+        for name in ("sail", "boat", "kite"):
+            self.write(f"elements/{name}/card.md",
+                       CARD.format(name=name, purpose=f"The {name}.", extra=f"{name.upper()}-CARD"))
+            for p in ("right.png", "wrong.png"):
+                self.pic(f"elements/{name}/{p}")
+        self.pic("references/first.png")
+        self.pic("references/last.png")
+
+    def packet(self, shot="03"):
+        code, _, err = run_script("framecritic.py", "packet", "--film", self.film, "--profile", PROFILE,
+                                  "--shot", shot, "--sheet-dir", self.sheet_dir, "--out", self.out)
+        self.assertEqual(code, 0, err)
+        with open(os.path.join(self.out, "packet.md"), encoding="utf-8") as f:
+            text = f.read()
+        data, _, _ = parse_file_list(text.splitlines())
+        theirs = os.path.join(self.home, "")
+        return text, sorted(p[len(theirs):] for p in data["model_sheets"] if p.startswith(theirs))
+
+    def test_the_last_shot_lists_the_ending_element(self):
+        self.director()
+        text, pictures = self.packet()
+        self.assertEqual(pictures, ["elements/boat/right.png", "elements/boat/wrong.png", "references/last.png"])
+        self.assertIn("## The director's ending", text)
+        self.assertIn("> ### element `boat`", text)
+        self.assertIn("> BOAT-CARD", text)
+        self.assertIn("wrong examples", text)
+        self.assertNotIn("SAIL-CARD", text)
+
+    def test_the_element_tells_when_the_rule_cannot(self):
+        self.director(DIRECTOR.replace("element:sail, reference:first.png", "-").replace(
+            "The film ends on the paper boat", "These bracket the film").replace(
+            "element:boat, reference:last.png", "element:opening-sail, element:end-boat"))
+        for name in ("opening-sail", "end-boat"):
+            self.write(f"elements/{name}/card.md", CARD.format(name=name, purpose="A thing.", extra=""))
+            self.pic(f"elements/{name}/right.png")
+        self.assertEqual(self.packet()[1], ["elements/end-boat/right.png"])
+
+    def test_both_when_nothing_tells_them_apart(self):
+        self.director(DIRECTOR.replace("The film opens on the folded sail", "The sail is shown")
+                      .replace("The film ends on the paper boat", "The boat is shown"))
+        text, pictures = self.packet()
+        self.assertIn("elements/sail/right.png", pictures)
+        self.assertIn("elements/boat/right.png", pictures)
+        self.assertIn("may belong to the opening", text)
+
+    def test_a_last_shot_without_a_picture_says_so_in_one_line(self):
+        self.director()
+        shutil.rmtree(os.path.join(self.home, "elements"))
+        shutil.rmtree(os.path.join(self.home, "references"))
+        text, pictures = self.packet()
+        self.assertEqual(pictures, [])
+        self.assertEqual(text.count("No picture of the director's ending"), 1)
+
+    def test_links_outside_files_and_text_files_are_not_listed(self):
+        self.director()
+        private = os.path.join(os.path.dirname(self.film), "private.png")
+        shutil.copyfile(self.picture, private)
+        card = os.path.join(self.home, "elements", "boat")
+        os.symlink(private, os.path.join(card, "link.png"))
+        with open(os.path.join(card, "notes.png"), "w") as f:
+            f.write("private notes")
+        self.write("elements/boat/card.md", "# boat\n\n## Right and wrong\n\n![a](link.png) ![b](notes.png) "
+                   f"![c](../../../../../../private.png) ![d]({private}) ![e](https://example.invalid/x.png)\n")
+        self.assertEqual(self.packet()[1], ["references/last.png"])
+
+    def test_a_linked_director_copy_is_not_read(self):
+        self.director()
+        elsewhere = os.path.join(os.path.dirname(self.film), "elsewhere")
+        shutil.move(self.home, elsewhere)
+        os.symlink(elsewhere, self.home)
+        text, pictures = self.packet()
+        self.assertEqual(pictures, [])
+        self.assertNotIn("BOAT-CARD", text)
+
+    def test_other_shots_and_films_are_as_before(self):
+        plain_last, _ = self.packet()
+        plain_first, _ = self.packet("01")
+        self.director()
+        self.assertEqual(self.packet("01")[0], plain_first)
+        os.remove(os.path.join(self.film, "direction.json"))
+        self.assertEqual(self.packet()[0], plain_last)
+        self.assertNotIn("director's ending", plain_last)
+
+
 if __name__ == "__main__":
     unittest.main()
