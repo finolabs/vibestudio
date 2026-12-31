@@ -54,8 +54,8 @@ voice_match.py audition voice.json TAKE --chapter K --out FILE.wav
 ```
 
 - `measure` writes, for each approved line and as a range per mood: the median pitch, the brightness (the centre of the voiced sound's power spectrum, 100 to 8000 Hz), words a second when the words are known, and the loudness. Run it again when a reference changes; `compare` stops until then.
-- `compare` shows the same values of each new line beside the card's range. It says DIFFERENT when the pitch lies more than 25 % outside the range, or the brightness more than 35 %. These limits are provisional: they come from one character and a few lines. Without `--mood` the range is that of all approved lines, which is wider. Exit 0 no difference, 1 a difference, 2 cannot read.
+- `compare` shows the same values of each new line beside the card's range, and how far each lies from it. Without `--mood` the range is that of all approved lines, which is wider. Exit 0 measured, 2 cannot read.
 - `words` writes one WAV for each place a marked word stands in the take: the reference clip, a silence, the word. The first two formants are printed beside it, without a verdict.
 - `audition` writes the card's first reference, a silence and the new line, at one loudness.
 
-A difference is a reason to listen, not a refusal. No difference is not an approval: pitch and brightness do not recognise a person, and another voice of about the same pitch passes. The more a character's approved lines vary, the wider the range and the less it can tell, so keep a mood to a few lines that sound alike. The owner's ear decides.
+`compare` gives no verdict, because on real takes these numbers did not tell one character from another. A distance from the range is only a place to listen, and no distance is not an approval: pitch and brightness do not recognise a person. The owner's ear decides.

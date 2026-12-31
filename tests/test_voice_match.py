@@ -217,14 +217,17 @@ class Compare(Base):
         with open(out, encoding="utf-8") as f:
             return code, text, json.load(f)["lines"][0]
 
-    def test_verdicts(self):
+    def test_values_and_distance_without_a_verdict(self):
         self.approved()
-        for pitch, bright, different in ((135, 560, []), (130, 640, []), (161, 538, []), (147, 1078, ["brightness"]),
-                                         (200, 560, ["pitch"]), (200, 1100, ["pitch", "brightness"])):
+        for pitch, bright in ((135, 560), (147, 1078), (200, 1100)):
             with self.subTest((pitch, bright)):
                 code, text, line = self.compare(pitch, bright)
-                self.assertEqual((code, line["different"]), (int(bool(different)), different), text)
-                self.assertEqual("DIFFERENT" in text, bool(different))
+                self.assertEqual(code, 0, text)
+                self.assertNotIn("DIFFERENT", text)
+                self.assertNotIn("limit", text)
+                self.assertNotIn("different", line)
+                self.assertEqual(sorted(line["outside_percent"]), ["brightness_hz", "pitch_hz", "words_per_second"])
+                self.assertRegex(text, r"pitch, Hz +[\d.]+ +card 12")
                 self.assertIn("Listening decides", text.splitlines()[-1])
 
     def test_percent_from_the_nearest_edge(self):
@@ -234,25 +237,24 @@ class Compare(Base):
         self.assertAlmostEqual(line["outside_percent"]["brightness_hz"], 100 * (1078 / 657 - 1), delta=6)
         self.assertAlmostEqual(line["outside_percent"]["pitch_hz"], 100 * (147 / 143 - 1), delta=1.5)
 
-    def test_limits_are_options(self):
-        self.approved()
-        self.assertEqual(self.compare(147, 1078, "--brightness-limit", "80")[0], 0)
-        self.assertEqual(self.compare(161, 538, "--pitch-limit", "5")[0], 1)
+    def test_no_limit_options_and_help_says_why(self):
         proc = subprocess.run([sys.executable, SCRIPT, "compare", "--help"], capture_output=True, text=True)
-        self.assertIn("provisional", proc.stdout)
-        self.assertIn("default 35", re.sub(r"\s+", " ", proc.stdout))
-        self.assertNotIn("reference", proc.stdout)
-        with self.assertRaises(SystemExit) as stop:
-            quiet(M.main, ["compare", self.card, "x", "--pitch-limit", "nan"])
-        self.assertEqual(stop.exception.code, 2)
+        shown = re.sub(r"\s+", " ", proc.stdout)
+        self.assertIn("did not tell one character from another", shown)
+        self.assertNotIn("limit", shown)
+        self.assertNotIn("reference", shown)
+        for option in ("--pitch-limit", "--brightness-limit"):
+            with self.assertRaises(SystemExit) as stop:
+                quiet(M.main, ["compare", self.card, "x", option, "5"])
+            self.assertEqual(stop.exception.code, 2)
 
     def test_a_take_folder_gives_one_result_per_chapter(self):
         self.approved()
         new = self.take(os.path.join(self.tmp, "new"), {"04": self.line(135, 560), "05": self.line(147, 1078)})
         code, out = self.run_ok("compare", self.card, new)
-        self.assertEqual(code, 1)
-        self.assertIn("chapter 04: no difference", out)
-        self.assertIn("chapter 05: DIFFERENT in brightness", out)
+        self.assertEqual(code, 0)
+        self.assertIn("chapter 04:", out)
+        self.assertIn("chapter 05:", out)
         code, out = self.run_ok("compare", self.card, new, "--chapter", "04")
         self.assertEqual((code, "chapter 05" in out), (0, False))
         self.assertRefused("compare", self.card, new, "--chapter", "04", "06", says=["no chapter 06", "04, 05"])
@@ -264,8 +266,8 @@ class Compare(Base):
         card["references"].append({"file": "loud.wav", "mood": "alarmed"})
         self.put_card(**card)
         self.run_ok("measure", self.card)
-        self.assertEqual(self.compare(147, 1078)[0], 0)
-        self.assertEqual(self.compare(147, 1078, "--mood", "calm")[0], 1)
+        self.assertEqual(self.compare(147, 1078)[2]["outside_percent"]["brightness_hz"], 0)
+        self.assertGreater(self.compare(147, 1078, "--mood", "calm")[2]["outside_percent"]["brightness_hz"], 35)
         self.assertRefused("compare", self.card, os.path.join(self.element, "loud.wav"), "--mood", "sad",
                            says=["'sad'", "calm, alarmed"])
 

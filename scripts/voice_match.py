@@ -11,11 +11,12 @@ CARD is a voice card, voice.json, described in skills/director/references/voice-
 (full.mp3 and words.json, one line per chapter) or one audio file. The approved lines come from the card only.
 
 measure writes the approved lines' values into the card's "measured" and changes nothing else in it.
-compare says DIFFERENT for a pitch or a brightness far outside the card's range; it never refuses a take for it.
+compare shows a take's values, the card's range and the distance from it. It gives no verdict: on real takes these
+numbers did not tell one character from another.
 words writes, for each marked word in the take, its reference clip, a silence and the word as one WAV.
 audition writes the card's first approved line, a silence and the new line, at one loudness, as one WAV.
 An output is always new: nothing is overwritten. Listening decides.
-Exit 0 done (compare: no difference), 1 compare found a difference, 2 bad usage or cannot read.
+Exit 0 done (compare: measured), 2 bad usage or cannot read.
 """
 import argparse
 import array
@@ -47,7 +48,6 @@ FRAME = int(LOW * A.FRAME_S)
 FFT_N = 1024
 BRIGHT_MIN, BRIGHT_MAX = 100, 8000  # Hz
 SOUND_SHARE = 0.03  # a line sounds from the first to the last frame above this share of the loudest frame's RMS
-PITCH_LIMIT, BRIGHTNESS_LIMIT = 25.0, 35.0  # percent outside the card's range
 LPC_ORDER = 10
 MARGIN_S = 0.05  # kept on each side of a word or a line cut out to be heard
 WORD_GAP_S, LINE_GAP_S = 0.3, 0.7
@@ -314,7 +314,7 @@ def percent(value, edges):
     return round(100 * off / edges[0 if off < 0 else 1], 1) if off else 0.0
 
 
-def compare(card_path, take_path, chapters, mood, limits):
+def compare(card_path, take_path, chapters, mood):
     what, count, ranges = card_ranges(load_card(card_path), card_path, mood)
     take = Take(take_path)
     lines = []
@@ -322,17 +322,15 @@ def compare(card_path, take_path, chapters, mood, limits):
         m = measure_line(take, line)
         off = {k: percent(m[k], ranges[k]) if m[k] is not None and ranges[k] else None for k in VALUES[:3]}
         lines.append({**m, "outside_percent": off,
-                      "outside_lu": round(beyond(m["loudness_lufs"], ranges["loudness_lufs"]), 1),
-                      "different": [k.removesuffix("_hz") for k in limits if abs(off[k]) > limits[k]]})
+                      "outside_lu": round(beyond(m["loudness_lufs"], ranges["loudness_lufs"]), 1)})
     return {"note": NOTE, "card": card_path, "take": take.path, "range_of": what, "approved_lines": count,
-            "range": ranges, "limits_percent": limits, "lines": lines}
+            "range": ranges, "lines": lines}
 
 
 def compare_report(result):
     out = [f"range of {result['range_of']} in {result['card']} ({result['approved_lines']} measured)"]
     for line in result["lines"]:
-        out.append((f"chapter {line['chapter']}: " if line["chapter"] else f"{result['take']}: ")
-                   + (f"DIFFERENT in {' and '.join(line['different'])}" if line["different"] else "no difference"))
+        out.append(f"chapter {line['chapter']}:" if line["chapter"] else f"{result['take']}:")
         for key, title in zip(VALUES, ("pitch, Hz", "brightness, Hz", "words a second", "loudness, LUFS")):
             edges, value = result["range"][key], line[key]
             text = f"  {title:<15} {'not known' if value is None else value:>9}   card "
@@ -341,8 +339,7 @@ def compare_report(result):
                 text += f"   {line['outside_lu']:+g} LU"
             elif line["outside_percent"][key] is not None:
                 text += f"   {line['outside_percent'][key]:+g} %"
-            limit = result["limits_percent"].get(key)
-            out.append(text + (" (no verdict)" if limit is None else f" (limit {limit:g} %)"))
+            out.append(text)
     return "\n".join([*out, NOTE])
 
 
@@ -493,18 +490,13 @@ def audition(card_path, take_path, chapter, out):
 # ---- command line
 
 
-def limit(text):
-    value = float(text)
-    if not (math.isfinite(value) and value >= 0):
-        raise ValueError
-    return value
-
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Measure a voice's approved lines, and set a new take beside them.")
     sub = p.add_subparsers(dest="cmd", required=True)
     for name, text in (("measure", "measure the approved lines and write 'measured' into the card"),
-                       ("compare", "show a take's values beside the card's range"),
+                       ("compare", "show a take's values beside the card's range; no verdict, because on real takes "
+                                   "these numbers did not tell one character from another"),
                        ("words", "cut out each marked word after its reference clip"),
                        ("audition", "one file: the card's first approved line, then the new one")):
         s = sub.add_parser(name, help=text, description=text)
@@ -515,10 +507,6 @@ def main(argv=None):
             s.add_argument("--chapter", nargs="+", action="extend", default=[], help="only these chapters")
             s.add_argument("--mood", help="only the card's lines of this mood; without it, all its lines")
             s.add_argument("--json", metavar="OUT", help="also write the result to this new file")
-            for value, default in (("pitch", PITCH_LIMIT), ("brightness", BRIGHTNESS_LIMIT)):
-                s.add_argument(f"--{value}-limit", type=limit, default=default, metavar="PERCENT",
-                               help=f"DIFFERENT when the {value} is further outside the card's range "
-                                    "(provisional, from one character and a few lines; default %(default)g)")
         if name == "audition":
             s.add_argument("--chapter", required=True)
         if name in ("words", "audition"):
@@ -537,13 +525,11 @@ def main(argv=None):
         elif args.cmd == "compare":
             if args.json and os.path.lexists(args.json):
                 raise UsageError(f"{args.json} exists; not overwritten")
-            result = compare(args.card, args.take, args.chapter, args.mood,
-                             {"pitch_hz": args.pitch_limit, "brightness_hz": args.brightness_limit})
+            result = compare(args.card, args.take, args.chapter, args.mood)
             if args.json:
                 with open(args.json, "x", encoding="utf-8") as f:
                     json.dump(result, f, ensure_ascii=False, indent=1)
             print(compare_report(result))
-            return int(any(line["different"] for line in result["lines"]))
         elif args.cmd == "words":
             print(cut_words(args.card, args.take, args.out))
         else:
