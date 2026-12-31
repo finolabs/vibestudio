@@ -32,7 +32,7 @@ import tempfile
 
 import voice_check as C
 import voice_take as T
-from reference import AUDIO_IN
+from reference import AUDIO_IN, TIMEOUT_S
 
 RATE = T.PCM_RATE
 MIN_PAUSE_S = 0.3  # the least pause kept on each side of the new sentence, unless the original was shorter
@@ -92,9 +92,16 @@ def checked_words(take):
     return rows, {k: [list(w) for w in words[k]] for k in order}
 
 
+def timed(cmd, **kw):
+    try:
+        return subprocess.run(cmd, capture_output=True, timeout=TIMEOUT_S, **kw)
+    except subprocess.TimeoutExpired:
+        raise UsageError(f"{cmd[0]} took longer than {TIMEOUT_S} s") from None
+
+
 def decode(path):
-    proc = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", *AUDIO_IN, "-i", "file:" + path,
-                           "-ac", "1", "-ar", str(RATE), "-f", "s16le", "-"], stdin=subprocess.DEVNULL, capture_output=True)
+    proc = timed(["ffmpeg", "-nostdin", "-v", "error", *AUDIO_IN, "-i", "file:" + path,
+                  "-ac", "1", "-ar", str(RATE), "-f", "s16le", "-"], stdin=subprocess.DEVNULL)
     if proc.returncode != 0:
         raise UsageError(f"ffmpeg could not read {path}: {proc.stderr.decode(errors='replace').strip()[-200:]}")
     a = array.array("h")
@@ -107,8 +114,8 @@ def decode(path):
 def loudness(pcm):
     """Integrated loudness in LUFS (ffmpeg ebur128), or the RMS level in dBFS for a clip too short to gate."""
     data = pcm.tobytes() if sys.byteorder == "little" else _swapped(pcm)
-    proc = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-",
-                           "-af", "ebur128", "-f", "null", "-"], input=data, capture_output=True)
+    proc = timed(["ffmpeg", "-nostdin", "-hide_banner", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-",
+                  "-af", "ebur128", "-f", "null", "-"], input=data)
     found = re.findall(r"I:\s+(-?[\d.]+) LUFS", proc.stderr.decode(errors="replace"))
     if proc.returncode == 0 and found and float(found[-1]) > -69:
         return float(found[-1])

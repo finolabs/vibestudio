@@ -10,7 +10,7 @@ Usage:
 
 check exits 0 no problem, 1 problems, 2 when the folder or the command cannot be read.
 The folder is described in skills/director/references/format.md. Nothing in it is run; only director.md,
-tokens.json and the cards are opened, and only inside the director's real folder.
+tokens.json, the cards and the voice cards are opened, and only inside the director's real folder.
 """
 import argparse
 import json
@@ -241,6 +241,7 @@ class Director:
                 if [f for f in os.listdir(folder) if not f.startswith(".")] == ["card.md"]:
                     self.note("described-only", f"elements/{eid}", f"the element '{eid}' holds only its card")
                 self.check_card(f"elements/{eid}", card, elements, tokens)
+                self.check_voice(f"elements/{eid}")
 
     def check_director(self, text, elements, tokens):
         title, version, made, sections, unread = parse(text)
@@ -310,6 +311,36 @@ class Director:
             target = unquote((m.group(1) or m.group(2)).strip("<>").split("#")[0])
             if target and not re.match(r"(?!file:)[a-z][a-z0-9+.-]+:", target, re.I):
                 self.locate(where, os.path.dirname(rel), target)
+
+    def check_voice(self, folder):
+        """Note each reference of a voice card without word times. The card's shape is voice_match.py's to judge."""
+        rel = f"{folder}/voice.json"
+        try:
+            text = self.read(rel)
+            card = json.loads(text) if isinstance(text, str) else None
+        except (CannotRead, ValueError, RecursionError):
+            self.note("word-times", rel, "the voice card cannot be read, so its word times are not known")
+            return
+        references = card.get("references") if isinstance(card, dict) else None
+        try:
+            self.check_references(folder, rel, references)
+        except RecursionError:  # str() of a deeply nested "file"
+            self.note("word-times", rel, "the voice card cannot be read, so its word times are not known")
+
+    def check_references(self, folder, rel, references):
+        for ref in references if isinstance(references, list) else []:
+            ref = ref if isinstance(ref, dict) else {"file": ref}
+            name, said = str(ref.get("file")), ref.get("text")
+            path = os.path.join(self.root, folder, name)
+            if os.path.basename(path) == "full.mp3":
+                path = os.path.dirname(path)
+            words = os.path.join(path, "words.json")
+            try:
+                timed = "\0" not in name and filmdocs.inside(self.root, words) and os.path.isfile(words)
+            except ValueError:  # a lone surrogate names no file
+                timed = False
+            if not timed and not (isinstance(said, str) and said.strip()):
+                self.note("word-times", rel, f"the reference '{name}' has no words.json in its take, and no 'text'")
 
     def show(self, only):
         self.check()

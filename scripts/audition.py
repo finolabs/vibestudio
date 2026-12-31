@@ -352,8 +352,7 @@ def scene(plan, out_dir, key, paid, transport=None, wait=None, today=None):
 # ---- measure
 
 
-def _audio_input(path):
-    return ["-protocol_whitelist", "file", "-format_whitelist", "mp3", "-i", "file:" + path]
+MP3_IN = ["-protocol_whitelist", "file", "-format_whitelist", "mp3"]
 
 
 def duration(path):
@@ -365,22 +364,26 @@ def duration(path):
         raise UsageError(f"{path}: ffprobe gives no duration") from None
 
 
-def decode(path):
-    raw = run_cmd(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", *_audio_input(path),
+def decode(path, audio_in=MP3_IN):
+    raw = run_cmd(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", *audio_in, "-i", "file:" + path,
                    "-map", "0:a:0", "-ac", "1", "-ar", str(PITCH_RATE), "-f", "s16le", "pipe:1"], binary=True)
     n = len(raw) // 2
     return list(memoryview(raw[:n * 2]).cast("h"))
 
 
 def pitch_track(samples, rate=PITCH_RATE):
-    """Pitch in Hz of each voiced 40 ms frame, by plain autocorrelation."""
+    return [pitch for _, pitch in voiced_frames(samples, rate)]
+
+
+def voiced_frames(samples, rate=PITCH_RATE):
+    """(number, pitch in Hz) of each voiced 40 ms frame, by plain autocorrelation."""
     size = int(rate * FRAME_S)
     lo, hi = int(rate / PITCH_MAX), int(rate / PITCH_MIN)
     frames = [samples[i:i + size] for i in range(0, len(samples) - size + 1, size)]
     rms = [math.sqrt(sum(map(operator.mul, f, f)) / size) for f in frames]
     loud = max(rms, default=0)
-    pitches = []
-    for f, r in zip(frames, rms):
+    voiced = []
+    for n, (f, r) in enumerate(zip(frames, rms)):
         if loud == 0 or r < VOICING_ENERGY * loud:
             continue
         mean = sum(f) / size
@@ -404,8 +407,8 @@ def pitch_track(samples, rate=PITCH_RATE):
         y0, y1, y2 = ac[lag - 1], ac[lag], ac[lag + 1]
         den = y0 - 2 * y1 + y2
         shift = 0.5 * (y0 - y2) / den if den else 0.0
-        pitches.append(rate / (lag + max(-0.5, min(0.5, shift))))
-    return pitches
+        voiced.append((n, rate / (lag + max(-0.5, min(0.5, shift)))))
+    return voiced
 
 
 def measure_one(mp3):

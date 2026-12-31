@@ -36,8 +36,8 @@ class Detect(unittest.TestCase):
                cls.film)
         cls.tone = os.path.join(d, "tone.m4a")
         ffmpeg("-f", "lavfi", "-i", "sine=f=997:d=5", "-c:a", "aac", "-b:a", "128k", cls.tone)
-        cls.clipped = os.path.join(d, "clipped.m4a")
-        ffmpeg("-f", "lavfi", "-i", "sine=f=440:d=2,volume=30dB", "-c:a", "aac", "-b:a", "128k", cls.clipped)
+        cls.clipped = os.path.join(d, "clipped.mov")  # kept without loss: every ffmpeg gives the same samples
+        ffmpeg("-f", "lavfi", "-i", "sine=f=440:d=2,volume=30dB", "-c:a", "pcm_s16le", cls.clipped)
 
     @classmethod
     def tearDownClass(cls):

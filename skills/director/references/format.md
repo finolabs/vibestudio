@@ -43,6 +43,8 @@ The six sections, with these headings: `Telling`, `Design`, `Camera`, `Sound`, `
 - **Uses.** What carries the rule: `element:<id>`, `token:<group>.<name>`, `reference:<file>`, or `-`. Several are separated by commas.
 - **Source.** Who or what says it, and the date.
 
+A rule under `Opening and ending` says in English which of the two it is about: "opening" or "ending" stands in the rule, in the id of its element or in the `Purpose` of the element's card. The review packet of a film's last shot carries the pictures of the approved ending rules, and finds them by that word.
+
 Rules stand only in these tables. A note about a rule belongs in its row or on an element's card.
 
 `new` writes `Version: 1` and `Made from: nothing yet`; replace the second when you write the first rule. `Version` is a whole number from 1. It goes up by one each time the owner approves a change.
@@ -67,6 +69,10 @@ One card for each element, with these headings:
 - `Never`: what is forbidden.
 - `Right and wrong`: pictures or sounds side by side, as Markdown links, so that `check` can find a missing one; a file name in backticks is not checked. `None yet` until there are some.
 
+A voice element may also hold `voice.json`, its voice card: see [voice-card.md](voice-card.md).
+
+A sound element holds the approved sound file, and its card says under `Purpose` what the sound stands for, and under `How to use` its source and licence. A film that uses it copies these into its own `sound.json`.
+
 ## What `check` reports
 
 `director.py check NAME` exits 0 when there is no problem, 1 when there is one, 2 when the folder or the command cannot be read. Notes never change the exit code.
@@ -86,6 +92,7 @@ One card for each element, with these headings:
 | `open` | note | A rule waits for a decision |
 | `unused` | note | No rule names this element |
 | `pictures` | note | A card has no right and wrong yet |
+| `word-times` | note | A reference in an element's `voice.json` has neither word times (`words.json` in its take folder) nor `text`, or that `voice.json` cannot be read |
 | `runs` | note | The files in the folder that are programs, by name |
 
 A program is known by its file ending or its execute permission. The script reads and lists; it never runs anything it finds.

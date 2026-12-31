@@ -362,6 +362,13 @@ class Check(unittest.TestCase):
                 self.assertEqual(code, 2, err)
                 self.assertIn(message, err)
 
+    def test_a_sounds_flag_that_is_not_true_or_false_is_refused(self):
+        data = json.loads(json.dumps(VALID))
+        data["cues"][0]["sounds"] = "yes"
+        code, _, err = self.check(data)
+        self.assertEqual(code, 2)
+        self.assertIn("'sounds' must be true or false", err)
+
     def test_nan_and_infinity_in_the_file_are_refused(self):
         raw = json.dumps(VALID).replace('"time": 3.0', '"time": NaN').replace('"end": 2.0', '"end": Infinity')
         code, _, err = self.check(raw=raw)

@@ -4,6 +4,27 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ## [Unreleased]
 
+## [0.8.0] - 2027-01-01
+
+### Added
+
+- `voice_match.py` and the voice card, `voice.json`, beside the `card.md` of a voice element in a director. `measure` writes the values of the approved lines into the card; `compare` prints a new take's values, the card's range and the distance; `words` puts each marked word of a take after its approved clip; `audition` puts a new line after the card's first reference. `compare` gives no verdict and does not recognise a voice: tried on real takes, it found another character's lines outside the range about as often as the character's own.
+- `film-qc`: `soundcheck.py` and the sound register, `sound.json`. `register` finds a sounding cue without a sound, a sound without a cue, and a missing file, source or licence; `mix` finds a mix that ends early, a hole, a part far from the film's own loudness and, when the build exports the effects alone, a sounding cue at which nothing starts. The limits for holes and loudness come from the film and have no default. The rise asked of a sounding cue, 3 dB, was set on one film. It does not judge whether a sound fits.
+- `framecritic.py packet`: for the last shot of a film with a director, the packet carries the pictures of the director's ending and the text of its card. It takes them from approved rules under "Opening and ending" that say "ending" in English, in the rule, the element's id or the card's `Purpose`.
+- `director.py check`: the note `word-times` names a reference in a voice card that has neither word times nor text.
+- `voice`: `references/characters.md`, on a late line read beside an approved one, one line per request for the second listener, very old and very young voices, and characters who talk over each other. The skill asks for a spoken form of new names before a paid read, for candidates heard alone and untreated, and for the marked words on every take before the mix.
+- `camera-editing`: an acting table for each scene, written from the approved take, and a shorter version of a film for one platform.
+- `creative-direction`: new people designed beside an approved character, how a prop should feel to the touch, and the recording of a real product from a signed-in account. `storyboard`: a cited study gets its own passage, and its authors are checked against the names the film must not show.
+- `director`: a film's colours compared by role with the user's design system, voice samples saved with their word times, and approved sounds as elements. `film-qc`: one showing of the joined film after the pilot shot, a report of missing film documents, and a closing kit that has been rebuilt from once.
+- Reviewer rubric: P2 `propFeel` reports a prop that could be taken for something else or looks unlike the material its row names.
+- A GitHub workflow runs the tests and scans each pull request for secrets.
+
+The questions in the skills come from faults an owner corrected in finished films. Asked beforehand, they have not been tried.
+
+### Fixed
+
+- `storyboard.py`: `viewer` in `to` always means the viewer, also when the record's word for "none" is the same word; `"to": null` is accepted and equals no `to`; a long `absent_reason` is shortened in the check's messages; `addressed` no longer slows down sharply on a long script.
+
 ## [0.7.0] - 2026-12-31
 
 ### Added
