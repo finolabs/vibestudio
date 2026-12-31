@@ -377,6 +377,13 @@ class AddressedTests(StoryboardCase):
         self.assertEqual(verdicts, {"CLEAN"})
         self.assertIn("Ben answers from behind the door", text)
 
+    def test_an_accepted_reason_is_not_called_clean_when_something_is_missing(self):
+        self.first.update(who=["Ada"], absent_reason="Ben answers from behind the door")
+        del self.answer["to"]
+        verdicts, text = self.addressed()
+        self.assertEqual(verdicts, {"NOT CHECKED"})
+        self.assertIn("Ben answers from behind the door", text)
+
     def test_a_gap_or_the_word_for_none_is_no_reason(self):
         self.first["who"] = ["Ada"]
         for own, reason in (("none", ""), ("none", "-"), ("none", "tbd"), ("none", " None. "), ("none", "!!"),
