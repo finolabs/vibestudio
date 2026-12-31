@@ -141,9 +141,15 @@ class Splice(unittest.TestCase):
 
     @staticmethod
     def pitch(pcm, a, b):
-        seg = pcm[int(a * RATE):int(b * RATE)]
-        ups = sum(1 for p, q in zip(seg, seg[1:]) if p < 0 <= q)
-        return ups / (b - a)
+        ups, low = [], False
+        for n, v in enumerate(pcm[int(a * RATE):int(b * RATE)]):  # the coder's noise in a silence stays within +-500
+            if v < -500:
+                low = True
+            elif v > 500 and low:
+                ups.append(n)
+                low = False
+        periods = [q - p for p, q in zip(ups, ups[1:]) if q - p < RATE // 100]  # a longer step spans a silence
+        return len(periods) * RATE / sum(periods) if periods else 0.0
 
     def same_sound(self, new, old, a, b, shift=0.0):
         """The sound of [a, b] in TAKE is in OUT at [a + shift, b + shift]: same pitch, same level."""
