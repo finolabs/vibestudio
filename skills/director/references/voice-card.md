@@ -58,4 +58,6 @@ voice_match.py audition voice.json TAKE --chapter K --out FILE.wav
 - `words` writes one WAV for each place a marked word stands in the take: the reference clip, a silence, the word. The first two formants are printed beside it, without a verdict.
 - `audition` writes the card's first reference, a silence and the new line, at one loudness.
 
+A take folder or file that is a symbolic link, or a sound longer than one hour, is refused.
+
 `compare` gives no verdict, because on real takes these numbers did not tell one character from another. A distance from the range is only a place to listen, and no distance is not an approval: pitch and brightness do not recognise a person. The owner's ear decides.

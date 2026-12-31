@@ -21,7 +21,7 @@ Put the reference that sounds most like the character first in the card, since `
 
 A line read by itself can come back in another voice. So let the model say an approved line in the same call:
 
-1. Make a new take folder. Its `script-read.md` has two rows, each a chapter of its own: an approved line of the same character and mood, then the late line. Its `directions.json` is the one of the approved take; the late line's direction says what it feels and which word it stresses, and nothing about the colour of the voice (deep, bright, warm).
+1. Make a new take folder. Its `script-read.md` has two rows, each a chapter of its own: an approved line of the same character and mood, then the late line. Its `directions.json` is the one of the approved take. A voice card does not promise that the take holds that file: without it, take `voice`, `model` and `base` from the card and ask the owner for the accent, gender and tone, which are never guessed. Either way both chapters need an entry under `chapters`, or `voice_take.py read` refuses the take. The late line's direction says what it feels and which word it stresses, and nothing about the colour of the voice (deep, bright, warm).
 2. `voice_take.py read` on the free key, then `voice_check.py align`.
 3. Listen first to the approved line. Does it still sound like the character? If not, the late line will not either: read again into another folder.
 4. Put the late line into a folder of its own, because `voice_splice.py` takes every line of the folder it is given. Cut it in the pause before it and after it, with times from `words.json`:
