@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ## [Unreleased]
 
+## [0.8.0] - 2027-01-01
+
 ### Added
 
 - `voice_match.py` and the voice card, `voice.json`, beside the `card.md` of a voice element in a director. `measure` writes the values of the approved lines into the card; `compare` prints a new take's values, the card's range and the distance; `words` puts each marked word of a take after its approved clip; `audition` puts a new line after the card's first reference. `compare` gives no verdict and does not recognise a voice: tried on real takes, it found another character's lines outside the range about as often as the character's own.
@@ -15,7 +17,7 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 - `creative-direction`: new people designed beside an approved character, how a prop should feel to the touch, and the recording of a real product from a signed-in account. `storyboard`: a cited study gets its own passage, and its authors are checked against the names the film must not show.
 - `director`: a film's colours compared by role with the user's design system, voice samples saved with their word times, and approved sounds as elements. `film-qc`: one showing of the joined film after the pilot shot, a report of missing film documents, and a closing kit that has been rebuilt from once.
 - Reviewer rubric: P2 `propFeel` reports a prop that could be taken for something else or looks unlike the material its row names.
-- A GitHub workflow runs the tests and scans each pull request for secrets. It has not run yet.
+- A GitHub workflow runs the tests and scans each pull request for secrets.
 
 The questions in the skills come from faults an owner corrected in finished films. Asked beforehand, they have not been tried.
 

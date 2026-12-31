@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "vibestudio",
   "displayName": "Vibestudio",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Make narrated, code-rendered films with agents: sketched storyboard, creative direction, narration, shot-list and frame checks, delivery check, video review.",
   "author": {
     "name": "FINOLABS",
