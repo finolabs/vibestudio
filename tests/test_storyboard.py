@@ -15,6 +15,9 @@ from helpers import PLUGIN, ffmpeg  # noqa: E402
 sys.path.insert(0, os.path.join(PLUGIN, "scripts"))
 from reference import png  # noqa: E402
 
+sys.path.insert(0, os.path.join(PLUGIN, "skills", "storyboard", "scripts"))
+import storyboard  # noqa: E402
+
 SCRIPT = os.path.join(PLUGIN, "skills", "storyboard", "scripts", "storyboard.py")
 W, H = 108, 192
 YES = "Yes, film it like this."
@@ -384,6 +387,54 @@ class AddressedTests(StoryboardCase):
         self.assertEqual(verdicts, {"NOT CHECKED"})
         self.assertIn("Ben answers from behind the door", text)
 
+    def test_a_none_word_of_viewer_does_not_silence_the_viewer(self):
+        self.rec["none"] = "Viewer"
+        for p in self.scene["panels"]:
+            p.update(effects="Viewer", text="Viewer")
+        self.answer["to"] = "viewer"
+        self.assertEqual(self.addressed()[0], {"CLEAN"})
+        self.run_it("page", "--out", self.path("page.html"), code=0)
+        with open(self.path("page.html"), encoding="utf-8") as f:
+            self.assertIn("\u2192 the viewer", f.read())
+
+    def test_a_null_to_is_as_no_to(self):
+        del self.ask["to"]
+        without = self.addressed()
+        page = self.path("page.html")
+        self.ask["to"] = None
+        self.assertEqual(self.addressed(), without)
+        self.run_it("page", "--out", page, code=0)
+
+    def test_a_long_reason_is_short_in_the_check_and_whole_on_the_page(self):
+        reason = "Ben answers from behind the door " * 30 + "END-OF-REASON"
+        self.first.update(who=["Ada"], absent_reason=reason)
+        verdicts, text = self.addressed()
+        self.assertNotIn("END-OF-REASON", text)
+        self.assertIn("Ben answers from behind the door", text)
+        self.assertLess(max(map(len, text.splitlines())), 320)
+        self.run_it("page", "--out", self.path("page.html"), code=0)
+        with open(self.path("page.html"), encoding="utf-8") as f:
+            self.assertIn("END-OF-REASON", f.read())
+
+    def test_matching_addressees_looks_at_each_panel_once(self):
+        looks = []
+
+        class Lines(list):
+            def __contains__(self, item):
+                looks.append(1)
+                return super().__contains__(item)
+
+            def __iter__(self):
+                looks.append(1)
+                return super().__iter__()
+
+        ids = [str(n) for n in range(300)]
+        rec = right_record()
+        rec["script"] = [{"id": i, "speaker": "Ada", "line": "Me?", "to": "Ben"} for i in ids]
+        rec["scenes"][0]["panels"] = [panel(f"p{i}", Lines([i]), who=["Ada", "Ben"]) for i in ids]
+        self.assertEqual([r[0] for r in storyboard.check_addressed(rec)], [storyboard.CLEAN])
+        self.assertLessEqual(len(looks), 2 * len(ids))
+
     def test_a_gap_or_the_word_for_none_is_no_reason(self):
         self.first["who"] = ["Ada"]
         for own, reason in (("none", ""), ("none", "-"), ("none", "tbd"), ("none", " None. "), ("none", "!!"),
@@ -497,14 +548,13 @@ class InputTests(StoryboardCase):
         def surrogate(r): r["title"] = "\ud800"
         def approval(r): r["approval"] = {"by": "Ada"}
         def to_number(r): r["script"][0]["to"] = 4
-        def to_null(r): r["script"][0]["to"] = None
         def to_numbers(r): r["script"][0]["to"] = ["Ben", 4]
         def who_text(r): r["scenes"][0]["panels"][0]["who"] = "Ada"
         def who_numbers(r): r["scenes"][0]["panels"][0]["who"] = ["Ada", 4]
         def who_viewer(r): r["scenes"][0]["panels"][0]["who"] = ["Ada", "Viewer"]
         def absent(r): r["scenes"][0]["panels"][0]["absent_reason"] = ["x"]
         for change in (frame, nothing, twice, lines, number, order, area, label, lang, kind, at, path_size, none,
-                       scenes, surrogate, approval, to_number, to_null, to_numbers, who_text, who_numbers,
+                       scenes, surrogate, approval, to_number, to_numbers, who_text, who_numbers,
                        who_viewer, absent):
             for command in (["check"], ["page", "--out", self.path("p.html")]):
                 with self.subTest(change=change.__name__, command=command[0]):
