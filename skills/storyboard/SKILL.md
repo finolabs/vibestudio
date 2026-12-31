@@ -38,7 +38,11 @@ Say which one you recommend and why. The owner chooses in words. Then write the 
 
 ## 3. Script
 
-Write the lines in the chosen manner and in the film's own language, and read them aloud; never translate a draft. Fix the signs in `../creative-direction/references/slop-signs.md`. Then answer these questions in writing for yourself, and change the script where an answer is weak:
+Write the lines in the chosen manner and in the film's own language, and read them aloud; never translate a draft. Fix the signs in `../creative-direction/references/slop-signs.md`.
+
+**The user's own language editor.** When the film has spoken lines and one of your available skills edits writing in the film's language (for Vietnamese, for example `vietnamizer`), use it at once, without being asked, so that the lines sound natural. Give it all the spoken lines and the words on screen as one piece, not line by line, and say what must stay: the meaning, the facts and a study's condition, the standard terms, each character's own way of speaking and of addressing others, and the length. Check its result against that list, and leave a line alone that is already natural. Before the page is shown, use it again on every line changed since, also after the fresh reader and after the owner's corrections. With no such skill, go on as before and say so to the user in one line of your report. Never install one, and never send the lines to a new provider without the consent the plugin already asks for.
+
+Then answer these questions in writing for yourself, and change the script where an answer is weak:
 
 1. **The need.** What does the character need, what stops it, what if it fails? Why does it need each answer now?
 2. **The ordinary way out.** What would an ordinary person do first here, and why does it not work?
@@ -77,7 +81,7 @@ Ask all nine again after every rewrite, not only the one that caused it.
 
 ## 5. A fresh reader, then the owner
 
-Take an agent in a fresh context that has not seen the script, and ask it what `references/panels.md` lists under "The fresh reader": first about the new props, from pictures without names, then with the page. Settle what it finds before the owner sees the page, or tell the owner why you left it.
+Take an agent in a fresh context that has not seen the script, and ask it what `references/panels.md` lists under "The fresh reader": first about the new props, from pictures without names, then with the page. Settle what it finds before the owner sees the page, or tell the owner why you left it; a line changed here goes through the language editor of step 3 again.
 
 Send the owner the page, with what you need decided. Say what a yes settles and what it does not; both stand at the top of the page and in `references/format.md` under "The approval". Pacing, voice, colour, the finished look of light and effects, and the design of the characters stay open and get their own approval. A moving explanation is judged again when it moves.
 

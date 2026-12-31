@@ -344,6 +344,8 @@ def check_addressed(rec):
         lacks.append(f"not every line says in 'to' who it is spoken to: {', '.join(no_to)}")
     if no_who:
         lacks.append(f"these panels do not say in 'who' who is in the picture: {', '.join(no_who)}")
+    if lacks:  # an accepted reason stays in sight, but no line of an unfinished check says CLEAN
+        kept = [(NOT_CHECKED, *k[1:]) for k in kept]
     return verdict("addressed", found, lacks, "everyone spoken to is in the picture, or the panel says why not") + kept
 
 

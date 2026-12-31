@@ -6,9 +6,14 @@ Versions follow [Semantic Versioning](https://semver.org/). While the version is
 
 ### Added
 
-- `storyboard.py check`: `addressed` finds a line spoken to someone who is not in the picture. A script line may name `to`, and a panel `who` is in the picture and, in `absent_reason`, why someone is not; `viewer` in `to` means whoever watches. The page shows `to` and the reason, and the approval covers all three. A record without them says NOT CHECKED, and its approval by an earlier version stays valid.
+- `storyboard.py check`: `addressed` finds a line spoken to someone the record does not name in the picture; it compares the names in `to` and `who` and never looks at the picture. A script line may name `to`, and a panel `who` is in the picture and, in `absent_reason`, why someone is not; `viewer` in `to` means whoever watches. The page shows `to` and the reason, and the approval covers all three. A record without them says NOT CHECKED, and its approval by an earlier version stays valid.
 - `storyboard`: questions on the message as advice, a fair first try, the next episode's title, the condition of a study, first mentions, how characters address each other, a line on its own, provisional answers of a real product, and staging. The fresh reader first says what each new prop looks like, before it sees a name. They come from faults an owner corrected in finished steps, and have not been tried on a film as questions.
+- `storyboard`, and `creative-direction` when it writes the script itself: when the agent has a skill that edits writing in the film's language, such as `vietnamizer` for Vietnamese, it uses it on the lines and the words on screen without being asked, and again on lines changed later. It installs nothing and asks before the lines go to a new provider.
 - Reviewer rubric: P1 `oneHighlight` reports two new highlights at once and a card that repeats the caption, P2 `captionColour` a caption highlight outside its scene's colours, and P1 `directorEnding` an ending that departs from the director's own.
+
+### Fixed
+
+- `storyboard.py check`: when `addressed` lacks something it needs, a panel with an accepted `absent_reason` is listed as NOT CHECKED, no longer as CLEAN. The reason is still shown.
 
 ## [0.6.1] - 2026-12-30
 

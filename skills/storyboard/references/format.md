@@ -143,7 +143,7 @@ One line each: FOUND, CLEAN or NOT CHECKED. What a check lacks makes it NOT CHEC
 
 ### Addressed
 
-NOT CHECKED when no line has `to`, as in a record written before version 0.7.0; when only some lines have it, for the others; and when a panel that speaks such a line has no `who`, or a gap in it. When every panel that speaks the line gives an `absent_reason`, a name found nowhere else is NOT CHECKED instead of FOUND: it may be someone the film never shows, so read its spelling. The check compares names only. It does not see whom the picture shows, nor a name that is called inside a line but is not in `to`. It has been run on invented records only, not on a film.
+NOT CHECKED when no line has `to`, as in a record written before version 0.7.0; when only some lines have it, for the others; and when a panel that speaks such a line has no `who`, or a gap in it. When every panel that speaks the line gives an `absent_reason`, a name found nowhere else is NOT CHECKED instead of FOUND: it may be someone the film never shows, so read its spelling. A panel whose `absent_reason` is accepted has a line of its own with that reason: CLEAN, or NOT CHECKED when anything the check needs is missing anywhere in the record. The check compares names only. It does not see whom the picture shows, nor a name that is called inside a line but is not in `to`. It has been run on invented records only, not on a film.
 
 ### Colour
 
