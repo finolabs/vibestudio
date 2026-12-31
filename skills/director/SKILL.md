@@ -34,10 +34,11 @@ The best way, because each rule has a real decision behind it. Use the cut the o
 3. Take the recurring parts out as elements: characters, sets, captions, transitions, the ending, voices, sounds. For each one:
    - choose one version when the film holds several, and show the user the difference when it can be seen or heard;
    - separate it from the film's story, texts and times: these become inputs;
-   - move its colours, sizes and timings into `tokens.json`, named by role;
+   - move its colours, sizes and timings into `tokens.json`, named by role. Does the user have a design system? Compare each colour with the system's colour for the same role, list those that match none with the nearest one, and ask. The approved film is not repainted;
    - write its card, with right and wrong side by side. The faults the owner sent back are the best wrong pictures.
-4. Copy the approved stills, clips and samples into `references/`.
-5. Build the starter: the smallest scene that already looks right, about 5 s, from the elements and tokens only.
+4. Copy the approved stills, clips and samples into `references/`. Cut a voice sample together with its word times (`words.json`), so that captions can follow it at once; `check` notes a voice card's reference that has neither these nor its text. The approved sounds of the film's `sound.json` may become elements too, each with its source and licence on its card, so that the next film starts from them.
+5. Does each rule about the ending or the opening say so in English, with the word "ending" or "opening", in the rule, in its element's id or in the card's `Purpose`? `film-qc` finds the ending's pictures by these words, whatever language the rest is in.
+6. Build the starter: the smallest scene that already looks right, about 5 s, from the elements and tokens only.
 
 ### From an interview
 
