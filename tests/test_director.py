@@ -123,6 +123,16 @@ class VoiceCard(Base):
                 self.voice(card)
                 self.assertEqual(self.check(), (0, {"problems": [], "notes": []}))
 
+    def test_a_reference_named_with_a_lone_surrogate_is_a_note(self):
+        self.voice('{"references": [{"file": "a\\ud800"}]}')
+        self.assertNote("word-times", "elements/boat/voice.json")
+
+    def test_a_deeply_nested_voice_card_is_a_note(self):
+        for depth in (100000, 200000):  # read and then not printable, or not read at all
+            with self.subTest(depth):
+                self.voice('{"references": [{"file": %s}]}' % ("[" * depth + "]" * depth))
+                self.assertNote("word-times", "elements/boat/voice.json")
+
     def test_an_unreadable_voice_card_is_a_note(self):
         self.voice("{")
         self.assertNote("word-times", "elements/boat/voice.json")

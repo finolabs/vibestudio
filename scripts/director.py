@@ -322,6 +322,12 @@ class Director:
             self.note("word-times", rel, "the voice card cannot be read, so its word times are not known")
             return
         references = card.get("references") if isinstance(card, dict) else None
+        try:
+            self.check_references(folder, rel, references)
+        except RecursionError:  # str() of a deeply nested "file"
+            self.note("word-times", rel, "the voice card cannot be read, so its word times are not known")
+
+    def check_references(self, folder, rel, references):
         for ref in references if isinstance(references, list) else []:
             ref = ref if isinstance(ref, dict) else {"file": ref}
             name, said = str(ref.get("file")), ref.get("text")
@@ -329,7 +335,10 @@ class Director:
             if os.path.basename(path) == "full.mp3":
                 path = os.path.dirname(path)
             words = os.path.join(path, "words.json")
-            timed = "\0" not in name and filmdocs.inside(self.root, words) and os.path.isfile(words)
+            try:
+                timed = "\0" not in name and filmdocs.inside(self.root, words) and os.path.isfile(words)
+            except ValueError:  # a lone surrogate names no file
+                timed = False
             if not timed and not (isinstance(said, str) and said.strip()):
                 self.note("word-times", rel, f"the reference '{name}' has no words.json in its take, and no 'text'")
 

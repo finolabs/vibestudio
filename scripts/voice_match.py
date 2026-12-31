@@ -36,6 +36,7 @@ import wave
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "skills", "film-qc", "scripts"))
 import audition as A  # noqa: E402
 import filmdocs  # noqa: E402
+from picturecheck import plain  # noqa: E402
 import voice_splice as S  # noqa: E402
 import voice_take as T  # noqa: E402
 from audition import UsageError  # noqa: E402
@@ -52,6 +53,7 @@ LPC_ORDER = 10
 MARGIN_S = 0.05  # kept on each side of a word or a line cut out to be heard
 WORD_GAP_S, LINE_GAP_S = 0.3, 0.7
 NO_MOOD = "(no mood)"
+MAX_SOUND_S = 60 * 60  # a longer sound is refused before it is decoded
 VALUES = ("pitch_hz", "brightness_hz", "words_per_second", "loudness_lufs")
 NOTE = "Listening decides: these numbers only say where to listen."
 
@@ -110,6 +112,10 @@ class Take:
     def __init__(self, path, root=None, text=None):
         if os.path.basename(path) == "full.mp3" and os.path.isfile(os.path.join(os.path.dirname(path), "words.json")):
             path = os.path.dirname(path) or "."
+        if os.path.isdir(path):
+            T.refuse_links(path)  # the folder itself, and each file a take may hold
+        elif os.path.islink(path):
+            raise UsageError(f"{path} is a symbolic link; pass the file it points to")
         self.path, self.text = path, text
         self.audio, self.times = path, None
         if os.path.isdir(path):
@@ -146,6 +152,7 @@ class Take:
 
     def load(self):
         if self.pcm is None:
+            check_length(self.audio)
             self.pcm, self.low = S.decode(self.audio), A.decode(self.audio, AUDIO_IN)
         return self
 
@@ -162,6 +169,17 @@ class Take:
     def cut(self, start, end, margin=0.0):
         a, b = max(0, round((start - margin) * RATE)), round((end + margin) * RATE)
         return self.load().pcm[a:b]
+
+
+def check_length(path):
+    out = A.run_cmd(["ffprobe", "-v", "error", *AUDIO_IN, "-show_entries", "format=duration", "-of", "csv=p=0",
+                     "file:" + path])
+    try:
+        seconds = float(out)
+    except ValueError:
+        raise UsageError(f"{path}: ffprobe gives no duration") from None
+    if seconds > MAX_SOUND_S:
+        raise UsageError(f"{path} lasts {seconds:.0f} s; the limit is {MAX_SOUND_S} s")
 
 
 def reference_take(card_path, ref):
@@ -340,7 +358,7 @@ def compare_report(result):
             elif line["outside_percent"][key] is not None:
                 text += f"   {line['outside_percent'][key]:+g} %"
             out.append(text)
-    return "\n".join([*out, NOTE])
+    return "\n".join(map(plain, [*out, NOTE]))
 
 
 # ---- formants
@@ -462,7 +480,7 @@ def cut_words(card_path, take_path, out):
         os.makedirs(out, exist_ok=True)
     for path, pcm in files:
         write_wav(path, pcm)
-    return "\n".join([*report, "Listening decides: no verdict is given on a word."])
+    return "\n".join(map(plain, [*report, "Listening decides: no verdict is given on a word."]))
 
 
 def audition(card_path, take_path, chapter, out):
@@ -482,9 +500,9 @@ def audition(card_path, take_path, chapter, out):
     cuts = [array.array("h", (round(v * 10 ** (g / 20)) for v in pcm)) for pcm, g in zip(cuts, gains)]
     write_wav(out, cuts[0] + silence(LINE_GAP_S) + cuts[1])
     at = len(cuts[0]) / RATE + LINE_GAP_S
-    return "\n".join([f"0.000 s approved: {name_of(approved, spans[0][0])}, {gains[0]:+.1f} dB",
-                      f"{at:.3f} s new: {name_of(new, chapter)}, {gains[1]:+.1f} dB", f"wrote {out}",
-                      "Listening decides."])
+    return "\n".join(map(plain, [f"0.000 s approved: {name_of(approved, spans[0][0])}, {gains[0]:+.1f} dB",
+                                 f"{at:.3f} s new: {name_of(new, chapter)}, {gains[1]:+.1f} dB", f"wrote {out}",
+                                 "Listening decides."]))
 
 
 # ---- command line
@@ -520,26 +538,30 @@ def main(argv=None):
             for mood, m in measured["moods"].items():
                 shown = (f"{title} " + (f"{m[k][0]:g} to {m[k][1]:g}" if m[k] else "not known") for k, title in
                          zip(VALUES, ("pitch Hz", "brightness Hz", "words a second", "loudness LUFS")))
-                print(f"{mood}, {m['lines']} line(s): " + ", ".join(shown))
-            print(f"wrote 'measured' in {args.card}")
+                print(plain(f"{mood}, {m['lines']} line(s): " + ", ".join(shown)))
+            print(plain(f"wrote 'measured' in {args.card}"))
         elif args.cmd == "compare":
             if args.json and os.path.lexists(args.json):
                 raise UsageError(f"{args.json} exists; not overwritten")
             result = compare(args.card, args.take, args.chapter, args.mood)
             if args.json:
-                with open(args.json, "x", encoding="utf-8") as f:
-                    json.dump(result, f, ensure_ascii=False, indent=1)
+                data = json.dumps(result, ensure_ascii=False, indent=1).encode("utf-8")  # fails before a file is made
+                with open(args.json, "xb") as f:
+                    f.write(data)
             print(compare_report(result))
         elif args.cmd == "words":
             print(cut_words(args.card, args.take, args.out))
         else:
             print(audition(args.card, args.take, args.chapter, args.out))
         return 0
-    except (UsageError, S.UsageError) as exc:
-        print(" ".join(str(exc).split()), file=sys.stderr)  # ffmpeg's own words may run over several lines
+    except (UsageError, S.UsageError, T.UsageError) as exc:
+        print(plain(" ".join(str(exc).split())), file=sys.stderr)  # ffmpeg's own words may run over several lines
         return 2
     except OSError as exc:
-        print(f"cannot read or write: {exc}", file=sys.stderr)
+        print(plain(f"cannot read or write: {exc}"), file=sys.stderr)
+        return 2
+    except (UnicodeError, RecursionError) as exc:  # a lone surrogate or deep nesting in a card or a take
+        print(plain(f"cannot use the card or the take: {exc}"), file=sys.stderr)
         return 2
 
 

@@ -12,6 +12,8 @@ import unicodedata
 import unittest
 import wave
 
+from unittest import mock
+
 from tests.helpers import PLUGIN, tree_hash
 from tests.voice_fixtures import quiet
 
@@ -386,6 +388,51 @@ class Words(Base):
         with open(os.path.join(take, "words.json"), "w", encoding="utf-8") as f:
             f.write('{"01": [[90, 91, "Oa"]]}')
         self.assertRefused("words", self.card, take, "--out", self.out, says=["after the end"])
+
+
+class Hostile(Base):
+    def setUp(self):
+        super().setUp()
+        self.approved()
+        self.new = self.take(os.path.join(self.tmp, "new"), {"04": [("Oa", voice(140, 600, 1.0))]})
+
+    def test_printed_records_carry_no_control_characters(self):
+        card = self.read_card()
+        card["references"][0]["mood"] = "calm\x1b[2J"
+        card["marked"] = [{"word": "Oa", "sounds": "OH\x07ah", "clip": "ok/full.mp3"}]
+        self.put_card(**card)
+        shown = self.run_ok("measure", self.card)[1]
+        shown += self.run_ok("compare", self.card, self.new)[1]
+        shown += self.run_ok("words", self.card, self.new, "--out", os.path.join(self.tmp, "out"))[1]
+        self.assertIn("calm", shown)
+        self.assertEqual(set(re.findall(r"[\x00-\x09\x0b-\x1f]", shown)), set())
+        self.assertRefused("compare", self.card, self.new, "--chapter", "\x1b9", says=["no chapter  9"])
+
+    def test_a_lone_surrogate_is_one_line(self):
+        with open(self.card, "w") as f:
+            json.dump({"references": [{"file": "ok\ud800"}]}, f)
+        self.assertRefused("measure", self.card)
+        with open(self.card, "w") as f:
+            json.dump({"references": [{"file": "ok"}], "own": "\ud800"}, f)
+        self.assertRefused("measure", self.card)
+
+    def test_linked_takes_are_refused(self):
+        link = os.path.join(self.tmp, "link")
+        os.symlink(self.new, link)
+        self.assertRefused("compare", self.card, link, says=["symbolic link"])
+        for name in ("full.mp3", "words.json"):
+            with self.subTest(name):
+                path, real = os.path.join(self.new, name), os.path.join(self.tmp, name)
+                os.rename(path, real)
+                os.symlink(real, path)
+                self.assertRefused("compare", self.card, self.new, says=["symbolic link"])
+                os.remove(path)
+                os.rename(real, path)
+
+    def test_a_sound_over_the_limit_is_not_decoded(self):
+        with mock.patch.object(M, "MAX_SOUND_S", 1), mock.patch.object(M.S, "decode") as decode:
+            self.assertRefused("compare", self.card, self.new, says=["limit is 1 s"])
+        decode.assert_not_called()
 
 
 class Audition(Base):
