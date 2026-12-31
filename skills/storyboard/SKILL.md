@@ -7,7 +7,7 @@ description: Review a film's story and script with its owner as a rough comic - 
 
 The owner judges the story, the lines, the shots and the settings from one page, before anyone works on the look. The page holds rough pictures, the lines, and every description needed to picture the scene.
 
-Tried on one film: 2 minutes 43 seconds, 25 panels, one owner, who approved the page after two panels were changed. An earlier trial drew four scenes of the same film, and the owner found that page easier to review than text. Nothing here has been tried on another film.
+Tried on one film: 2 minutes 43 seconds, 25 panels, one owner, who approved the page after two panels were changed. An earlier trial drew four scenes of the same film, and the owner found that page easier to review than text. Nothing here has been tried on another film. Questions 6 to 8 of step 3, those of step 4 and some in step 2 and question 5 come from faults an owner corrected in finished steps; asked beforehand, they have not been tried yet.
 
 The script is `scripts/storyboard.py` in this skill folder (standard library Python 3; `ffmpeg` on the PATH). Read `references/format.md` before you write its record, `storyboard.json`, in the film's folder.
 
@@ -27,11 +27,12 @@ For a series, get the list of **what every episode must carry** from the directo
 
 Propose two or three storylines in words, a few sentences each. For each one give:
 
-- **the message**: one whole sentence that someone who has not seen the film understands;
-- **the need**: what the character needs, what stops it, and what happens if it fails. A teaching film puts its lesson in the way of that need;
+- **the message**: one whole sentence that someone who has not seen the film understands. Does it name the action that really fixes the problem, and say what for, as advice and not as an order?
+- **the need**: what the character needs, what stops it, and what happens if it fails. A teaching film puts its lesson in the way of that need. List every try that fails, not only the first: did the character do each one properly, or does it fail only because it was done by halves?
+- **the next episode**, in a series: is its title settled, and can someone who has not seen the plan say from it what that episode teaches?
 - **the narration manner**: an id from the manners in `../../data/sounds.json`, told to the owner in plain words. A manner the director or the user has settled is the same for all.
 
-When a storyline rests on a study, say what exactly was tested and whether that is what the viewer uses.
+When a storyline rests on a study, say in plain words what exactly was tested, under which condition, and whether that is what the viewer uses. The condition goes into the study's row in the facts table of `FACTS.md`, in a column `Condition`.
 
 Say which one you recommend and why. The owner chooses in words. Then write the manner into `manner` of `direction.json`, so that every direction uses it later, and one row each for the storyline and the manner into `DECISIONS.md`.
 
@@ -43,23 +44,32 @@ Write the lines in the chosen manner and in the film's own language, and read th
 2. **The ordinary way out.** What would an ordinary person do first here, and why does it not work?
 3. **The change of mind.** What does the character see, hear or remember that makes it change its mind?
 4. **The cause.** What in each scene makes the next one happen? A line that carries the cause is not the one to cut for length.
-5. **The facts.** Do the story's facts fit each other: dates, places, who knows what, who holds what? Read them side by side; no single line shows such a hole, and the trial's fresh reader missed one.
-6. **The series.** Is everything on the list of step 1 there?
+5. **The facts.** Do the story's facts fit each other: dates, places, who knows what, who holds what? Read them side by side; no single line shows such a hole, and the trial's fresh reader missed one. Would a listener take the spoken condition of a study the way the study meant it? Is a line about what a real product answers marked provisional, in `notes` of `storyboard.json`, until the product has answered?
+6. **The first mention.** Does each character's first mention tell a newcomer the age, role and place that matter later?
+7. **The address.** Who says what to whom, and what does each call itself? Write it in `notes`, one sentence for each speaker and listener. Go through the pairs one by one, a younger speaker to an elder first: does every line fit, the polite words of the film's language included?
+8. **The line alone.** Would this character do this verb, and can an outsider say what the line means without the next one?
+9. **The series.** Is everything on the list of step 1 there?
 
-Ask all six again after every rewrite, not only the one that caused it.
+Ask all nine again after every rewrite, not only the one that caused it.
 
 ## 4. Panels and page
 
 1. Divide the script into scenes and shots, one panel for each shot. The `camera-editing` rulebook helps with sizes, angles and the vertical frame. Fill `storyboard.json`; take `frame.size` from the film's master cut, and `frame.covered` from what the platform covers.
-2. Have the panels drawn and accept them one by one: `references/panels.md`.
-3. Check, and fix everything FOUND. NOT CHECKED means that something is missing, never that it passed.
+2. Before anything is drawn, ask of the panels:
+   - Is whoever a line speaks to or calls by name in the picture, or is there a reason why not? Write `to` on the line, `who` on the panel and the reason in `absent_reason`; `check` compares them.
+   - Are the people in a told memory shown doing it, and not replaced by icons?
+   - For a hand or a voice without a face: where does its body stand, and by which edge does it come in? Write it in `space`.
+   - Do the tools and props of a recurring place fit this film's job?
+   - Does the teaser hold one exchange, one picture and the next title, and nothing else?
+3. Have the panels drawn and accept them one by one: `references/panels.md`.
+4. Check, and fix everything FOUND. NOT CHECKED means that something is missing, never that it passed.
 
    ```
    python3 scripts/storyboard.py check FILM_DIR/storyboard.json
    ```
 
    Drawing in a covered area is redrawn, or explained in `covered_reason`; the word for "none" explains nothing.
-4. Write the page, open it, and look at every panel beside its text:
+5. Write the page, open it, and look at every panel beside its text:
 
    ```
    python3 scripts/storyboard.py page FILM_DIR/storyboard.json --out PAGE.html
@@ -67,11 +77,11 @@ Ask all six again after every rewrite, not only the one that caused it.
 
 ## 5. A fresh reader, then the owner
 
-Give the page to an agent in a fresh context that has not seen the script, and ask what `references/panels.md` lists under "The fresh reader". Settle what it finds before the owner sees the page, or tell the owner why you left it.
+Take an agent in a fresh context that has not seen the script, and ask it what `references/panels.md` lists under "The fresh reader": first about the new props, from pictures without names, then with the page. Settle what it finds before the owner sees the page, or tell the owner why you left it.
 
 Send the owner the page, with what you need decided. Say what a yes settles and what it does not; both stand at the top of the page and in `references/format.md` under "The approval". Pacing, voice, colour, the finished look of light and effects, and the design of the characters stay open and get their own approval. A moving explanation is judged again when it moves.
 
-**A note on one panel** changes that panel, its lines and its descriptions, and nothing else. When a line changes, ask the six questions of step 3 again; if another panel must follow, name it to the owner before you change it. Then `check` and `page` again, and show what changed. A note that changes the story goes back to step 2 or 3.
+**A note on one panel** changes that panel, its lines and its descriptions, and nothing else. When a line changes, ask the nine questions of step 3 again; if another panel must follow, name it to the owner before you change it. Then `check` and `page` again, and show what changed. A note that changes the story goes back to step 2 or 3.
 
 ## 6. Approve
 

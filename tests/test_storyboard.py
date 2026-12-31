@@ -1,3 +1,4 @@
+import base64
 import copy
 import json
 import os
@@ -24,6 +25,20 @@ SHOTS = """# Shots
 | 1a | 0–4 | {size} | {setting} | {notes} |
 | 1b | 4–6 | Close-up, low | Lamp stall | - |
 """
+
+# A 9x16 picture and what version 0.6.1 (commit 8c46f44) wrote for right_record() with it in both panels. Computed by
+# that version's own code; never compute them again with a later one.
+OLD_PICTURE = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAkAAAAQCAAAAADhIwqfAAAAFUlEQVR42mP4BwMM5LBsQIBMvUSxAEEvixfWRYxKAAAA"
+                               "AElFTkSuQmCC")
+OLD_PAGE = "7e3922feea93cdeb48da24401271263d3b43086d72199cbb4b8fcb8532e446f8"
+OLD_APPROVAL = {
+    "by": "Ada", "date": "2026-12-31", "words": YES,
+    "script": {"1": "49597dfba830b3433634919acda14135f2c44e987574cdcc480d0306092634a4",
+               "2": "d5e76f4929a56a0764e83cce9cfbf11e0483d13c408b955293914bc85946f12c"},
+    "scenes": {"1": "84a6e83d71a7a58b75348a1a1d95e83f0ecd0e1271b231864570f3f2fc94f5e6"},
+    "panels": {"1a": "39ac94e96131d37991f88f84cca5b6a03109d990d82065a6e9d82440a7577a20",
+               "1b": "14ee4c90953589048ae57dfb916a321d12697fc6f3cae9bc5a1f6af26ca30fd4"},
+}
 
 
 def panel(name, lines, **more):
@@ -316,6 +331,142 @@ class CheckTests(StoryboardCase):
         self.assertNotRegex(out, r"(?m)^CLEAN$")
 
 
+class AddressedTests(StoryboardCase):
+    """Ada asks Ben, Ben answers Ada, both in panel 1a."""
+    def setUp(self):
+        super().setUp()
+        self.start()
+
+    def start(self):
+        self.rec = right_record()
+        self.ask, self.answer = self.rec["script"]
+        self.ask["to"], self.answer["to"] = "Ben", "Ada"
+        self.first["who"] = ["Ada", "Ben"]
+
+    def addressed(self, code=0):
+        """The verdicts of the check, and its lines."""
+        out, _ = self.run_it("check", code=code)
+        got = [line for line in out.splitlines() if line[13:].startswith("addressed:")]
+        return {line[:13].strip() for line in got}, "\n".join(got)
+
+    def test_everyone_spoken_to_is_in_the_picture(self):
+        for to in ("Ben", ["Ben", "Ada"]):
+            with self.subTest(to=to):
+                self.ask["to"] = to
+                self.assertEqual(self.addressed()[0], {"CLEAN"})
+
+    def test_someone_spoken_to_is_not_in_the_picture(self):
+        self.first["who"] = ["Ada"]
+        self.one("addressed", "Ben")
+        self.first["who"] = []
+        self.assertEqual(len(self.found()), 2, "an empty list says that nobody is in the picture")
+
+    def test_one_of_several_is_not_in_the_picture(self):
+        self.rec["script"].append({"id": "3", "speaker": "Cy", "line": "Nor me.", "to": ["Ada"]})
+        self.first["lines"].append("3")
+        self.ask["to"] = ["Ben", "Cy"]
+        self.one("addressed", "Cy")
+
+    def test_every_panel_that_speaks_the_line_is_looked_at(self):
+        self.scene["panels"][1].update(silent=False, lines=["1"], who=["Ada"])
+        self.one("addressed", "1b")
+
+    def test_a_reason_keeps_someone_out_of_the_picture(self):
+        self.first.update(who=["Ada"], absent_reason="Ben answers from behind the door")
+        verdicts, text = self.addressed()
+        self.assertEqual(verdicts, {"CLEAN"})
+        self.assertIn("Ben answers from behind the door", text)
+
+    def test_a_gap_or_the_word_for_none_is_no_reason(self):
+        self.first["who"] = ["Ada"]
+        for own, reason in (("none", ""), ("none", "-"), ("none", "tbd"), ("none", " None. "), ("none", "!!"),
+                            ("nada", "Nada")):
+            with self.subTest(reason=reason):
+                self.rec["none"] = own
+                for p in self.scene["panels"]:
+                    p.update(effects=own, text=own)
+                self.first["absent_reason"] = reason
+                self.one("addressed", "Ben")
+        self.approve(code=1)
+        self.assertNotIn("approval", self.load())
+
+    def test_a_name_nobody_has_is_a_likely_misspelling(self):
+        self.ask["to"] = "Bne"
+        self.one("addressed", "misspelt")
+        del self.first["who"]
+        self.one("addressed", "misspelt")
+
+    def test_a_reason_does_not_hide_a_likely_misspelling(self):
+        self.ask["to"] = "Bne"
+        self.first["absent_reason"] = "Heard from behind the door"
+        verdicts, text = self.addressed()
+        self.assertEqual(verdicts, {"NOT CHECKED"})
+        self.assertRegex(text, "Bne.*misspelt")
+
+    def test_a_silent_character_is_known_from_a_picture(self):
+        self.scene["panels"][1]["who"] = ["The cat"]
+        self.ask["to"] = "The cat"
+        found = self.found()
+        self.assertEqual(len(found), 1)
+        self.assertNotIn("misspelt", found[0])
+
+    def test_case_spaces_and_composed_letters_do_not_make_another_name(self):
+        self.answer["speaker"] = "Ren\u00e9"
+        self.ask["to"] = " rene\u0301 "
+        self.first["who"] = ["Ada", "Ren\u00e9"]
+        self.assertEqual(self.addressed()[0], {"CLEAN"})
+
+    def test_a_line_to_the_viewer(self):
+        self.ask["to"] = "viewer"
+        self.assertEqual(self.addressed()[0], {"CLEAN"})
+        self.answer["to"] = ["viewer", "Ada"]
+        self.first["who"] = ["Ben"]
+        self.one("addressed", "Ada")
+
+    def test_a_record_without_the_fields_is_not_checked(self):
+        self.rec = right_record()
+        self.assertEqual(self.addressed()[0], {"NOT CHECKED"})
+        self.first["who"] = ["Ada", "Ben"]
+        self.assertEqual(self.addressed()[0], {"NOT CHECKED"})
+
+    def test_what_is_missing_is_not_called_clean(self):
+        def no_who(): del self.first["who"]
+        def gap_in_who(): self.first["who"] = ["Ada", "Ben", "?"]
+        def one_without_to(): del self.answer["to"]
+        def no_name(): self.answer["to"] = []
+        def gap(): self.answer["to"] = "tbd"
+        def none(): self.answer["to"] = "None"
+        for change in (no_who, gap_in_who, one_without_to, no_name, gap, none):
+            with self.subTest(change=change.__name__):
+                self.start()
+                change()
+                self.assertEqual(self.addressed()[0], {"NOT CHECKED"})
+
+    def test_a_line_no_panel_speaks_is_not_called_clean(self):
+        self.first["lines"] = ["2"]
+        verdicts, text = self.addressed(code=1)
+        self.assertEqual(verdicts, {"NOT CHECKED"})
+        self.assertIn("line 1", text)
+
+    def test_the_page_shows_who_is_spoken_to_and_the_reason(self):
+        def text():
+            self.run_it("page", "--out", self.page_file, code=0)
+            with open(self.page_file, encoding="utf-8") as f:
+                return Page(f.read()).text
+        self.answer["to"] = ["Ada", "viewer"]
+        self.first.update(who=["Ada"], absent_reason="Ben answers from behind the door")
+        page = text()
+        for words in ("Ada → Ben", "Ben → Ada, the viewer", "Not in the picture", "Ben answers from behind the door"):
+            self.assertIn(words, page)
+        self.rec["labels"] = {"viewer": "o público"}
+        self.first["absent_reason"] = "None"
+        self.ask["to"] = "none"
+        page = text()
+        self.assertIn("Ben → Ada, o público", page)
+        self.assertNotIn("Not in the picture", page)
+        self.assertNotIn("Ada →", page)
+
+
 class InputTests(StoryboardCase):
     def refused(self, words, command="check", *args):
         _, err = self.run_it(command, *args, code=2)
@@ -338,8 +489,16 @@ class InputTests(StoryboardCase):
         def scenes(r): r["scenes"] = {}
         def surrogate(r): r["title"] = "\ud800"
         def approval(r): r["approval"] = {"by": "Ada"}
+        def to_number(r): r["script"][0]["to"] = 4
+        def to_null(r): r["script"][0]["to"] = None
+        def to_numbers(r): r["script"][0]["to"] = ["Ben", 4]
+        def who_text(r): r["scenes"][0]["panels"][0]["who"] = "Ada"
+        def who_numbers(r): r["scenes"][0]["panels"][0]["who"] = ["Ada", 4]
+        def who_viewer(r): r["scenes"][0]["panels"][0]["who"] = ["Ada", "Viewer"]
+        def absent(r): r["scenes"][0]["panels"][0]["absent_reason"] = ["x"]
         for change in (frame, nothing, twice, lines, number, order, area, label, lang, kind, at, path_size, none,
-                       scenes, surrogate, approval):
+                       scenes, surrogate, approval, to_number, to_null, to_numbers, who_text, who_numbers,
+                       who_viewer, absent):
             for command in (["check"], ["page", "--out", self.path("p.html")]):
                 with self.subTest(change=change.__name__, command=command[0]):
                     self.rec = right_record()
@@ -445,7 +604,8 @@ class PageTests(StoryboardCase):
             return v
         clean = Page(self.page())
         self.first["marks"] = [{"at": [10, 40], "text": "LAMPS"}]
-        self.first["covered_reason"] = "x"
+        self.first.update(covered_reason="x", absent_reason="x", who=["Ada"])
+        self.rec["script"][0]["to"] = "Ben"
         self.rec["labels"] = {k: k for k in ("action", "settles", "plan", "panel")}
         self.rec["notes"] = ["n"]
         ids = {line["id"]: line["id"] + evil for line in self.rec["script"]}
@@ -618,6 +778,45 @@ class ApprovalTests(StoryboardCase):
                 self.rec = copy.deepcopy(approved)
                 change(self.rec)
                 self.one("approval", words)
+
+    def test_the_fields_of_the_address_are_approved_too(self):
+        self.rec["script"][0]["to"] = "Ben"
+        self.first.update(who=["Ada"], absent_reason="Ben answers from behind the door")
+        self.approve()
+        approved = self.rec
+
+        def to(r): r["script"][0]["to"] = ["Ben", "viewer"]
+        def no_to(r): del r["script"][0]["to"]
+        def who(r): r["scenes"][0]["panels"][0]["who"] = ["Ada", "Ben"]
+        def reason(r): r["scenes"][0]["panels"][0]["absent_reason"] = "Ben is asleep"
+        for change, words in ((to, "line 1"), (no_to, "line 1"), (who, "panel 1a"), (reason, "panel 1a")):
+            with self.subTest(change=change.__name__):
+                self.rec = copy.deepcopy(approved)
+                change(self.rec)
+                self.one("approval", words)
+
+    def old_pictures(self):
+        for name in ("1a", "1b"):
+            with open(self.path(f"panels/{name}.png"), "wb") as f:
+                f.write(OLD_PICTURE)
+
+    def test_an_approval_of_version_0_6_1_stays_valid(self):
+        self.old_pictures()
+        self.rec["approval"] = copy.deepcopy(OLD_APPROVAL)
+        out, _ = self.run_it("check", code=0)
+        self.assertRegex(out, r"CLEAN +approval:")
+        self.assertRegex(out, r"NOT CHECKED +addressed:")
+        self.first["who"] = ["Ada", "Ben"]
+        self.one("approval", "panel 1a")
+
+    def test_a_page_of_version_0_6_1_can_still_be_approved(self):
+        self.old_pictures()
+        with open(self.page_file, "w", encoding="utf-8") as f:
+            f.write("<!doctype html>\n<!-- generated by storyboard.py page: do not edit, it is overwritten -->\n"
+                    f"<!-- shows {OLD_PAGE} -->\n<html></html>")
+        self.approve(page=False)
+        self.assertEqual({k: self.rec["approval"][k] for k in ("script", "scenes", "panels")},
+                         {k: OLD_APPROVAL[k] for k in ("script", "scenes", "panels")})
 
     def test_a_panel_moved_to_another_scene_is_found(self):
         second = copy.deepcopy(self.scene)

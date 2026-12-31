@@ -4,8 +4,9 @@
   page     FILE --out PAGE.html [--force]
            one self-contained HTML file with every panel, its line and its descriptions
   check    FILE [--shots SHOTS.md]
-           lines without a panel, gaps, missing or coloured pictures, a wrong shape, drawing in covered areas; what
-           changed since the approval; with --shots, shots that depart from their approved panel without a reason
+           lines without a panel, someone spoken to who is not in the picture, gaps, missing or coloured pictures, a
+           wrong shape, drawing in covered areas; what changed since the approval; with --shots, shots that depart from
+           their approved panel without a reason
   approve  FILE --page PAGE.html --by NAME --words "..."
            writes the approval into the record; only after the owner has said yes to that page, with the owner's own
            words; refused when the record or a picture changed after the page was written
@@ -40,6 +41,7 @@ CHROMA = 16  # highest minus lowest channel, above which a pixel has colour
 COLOUR_MAX = 0.01  # % of the picture's pixels; how the thresholds were measured: references/format.md
 STROKE = 100  # difference from the paper at which a pixel is drawing
 DRAWING_MAX = 1.0  # % of a covered area
+VIEWER = "viewer"  # the name in a line's 'to' that means whoever watches the film
 PAPER = "format=rgba,split[a][b];[a]lutrgb=r=255:g=255:b=255:a=255[w];[w][b]overlay=format=rgb,"  # white under it
 PAGE_WIDTH, PAGE_WIDTH_WIDE = 620, 1100  # pixels of a picture on the page
 
@@ -60,6 +62,7 @@ LABELS = {
     "context": "Context", "place": "Place", "light": "Time and light", "space": "Space", "plan": "Plan from above",
     "panel": "Panel", "action": "Action", "camera": "Camera", "effects": "Effects", "text": "Text on screen",
     "sound": "Sound", "change": "To the next", "silent": "No line", "covered": "In a covered area",
+    "viewer": "the viewer", "absent": "Not in the picture",
     "gap": "not filled in",
 }
 # Terms that name another size or angle than the approved one; the record's own words are added to them.
@@ -100,6 +103,20 @@ def none_word(rec):
 def says_nothing(v, none):
     """True for a gap, the record's word for "none" in any case, and a text of signs only."""
     return not filled(v) or words(v) in ("", words(none))
+
+
+def same(name):
+    """A name as it is compared: letter case, spaces and the way an accent is stored make no other name."""
+    return " ".join(unicodedata.normalize("NFC", name).split()).casefold()
+
+
+def spoken_to(line):
+    to = line.get("to", [])
+    return [to] if isinstance(to, str) else to
+
+
+def is_names(v):
+    return isinstance(v, list) and all(isinstance(n, str) for n in v)
 
 
 def check_items(items, where, names):
@@ -166,11 +183,14 @@ def validate(rec):
              f"the 'box' of {a['name']} must be [x0, y0, x1, y1] inside {w}x{h}")
 
     check_items(rec.get("script"), "script", ["speaker", "line"])
+    for line in rec["script"]:
+        need(is_names(spoken_to(line)), f"line {line['id']}", "'to' must be a name or a list of names")
     check_items(rec.get("scenes"), "scenes", SCENE_FIELDS)
     for s in rec["scenes"]:
         check_plan(s.get("plan"), f"scene {s['id']}", none_word(rec))
         need(isinstance(s.get("panels"), list), f"scene {s['id']}", "'panels' must be a list")
-    check_items([p for s in rec["scenes"] for p in s["panels"]], "panels", PANEL_FIELDS + ["picture", "covered_reason"])
+    check_items([p for s in rec["scenes"] for p in s["panels"]], "panels",
+                PANEL_FIELDS + ["picture", "covered_reason", "absent_reason"])
     for _, p in panels(rec):
         where = f"panel {p['id']}"
         t = p.get("seconds")
@@ -179,6 +199,9 @@ def validate(rec):
         need(isinstance(p.get("silent", False), bool), where, "'silent' must be true or false")
         need(isinstance(p.get("lines", []), list) and all(isinstance(n, str) for n in p.get("lines", [])), where,
              "'lines' must be a list of line ids")
+        need(is_names(p.get("who", [])), where, "'who' must be a list of names")
+        need(VIEWER not in map(same, p.get("who", [])), where,
+             f"'who' holds {VIEWER!r}, which in 'to' means whoever watches the film; give the character another name")
         marks = p.get("marks", [])
         need(isinstance(marks, list) and all(isinstance(m, dict) and isinstance(m.get("text"), str)
                                              and numbers(m.get("at"), (0, 100), (0, 100)) for m in marks), where,
@@ -279,6 +302,49 @@ def check_texts(rec):
             gaps += [f"{p['id']}: {f}" for f in PANEL_FIELDS if not filled(p.get(f))]
     return res + verdict("fields", whole + [f"{g} is empty and does not say {none!r}" for g in gaps],
                          clean=f"every field is filled or says {none!r}")
+
+
+def check_addressed(rec):
+    """Whoever a line is spoken to is in the picture of every panel that speaks it, or the panel says why not."""
+    none, shown = none_word(rec), panels(rec)
+    known = {same(n) for n in [line.get("speaker", "") for line in rec["script"]]
+             + [n for _, p in shown for n in p.get("who", [])] if not says_nothing(n, none)}
+    found, lacks, kept, no_to, no_who = [], [], [], [], []
+    for line in rec["script"]:
+        name, to = f"line {line['id']}", spoken_to(line)
+        people = [n for n in to if not says_nothing(n, none)]
+        if not to or len(people) < len(to):
+            no_to.append(line["id"])
+        people = [n for n in people if same(n) != VIEWER]
+        if not people:
+            continue
+        speak = [p for _, p in shown if line["id"] in p.get("lines", [])]
+        if not speak:
+            lacks.append(f"{name} has no panel to look at")
+        reasons = {p["id"]: p["absent_reason"] for p in speak if not says_nothing(p.get("absent_reason"), none)}
+        for n in people:
+            if same(n) not in known:  # with a reason it may be someone the film never shows; that is for a person to say
+                (lacks if speak and len(reasons) == len(speak) else found).append(
+                    f"{name} is spoken to {n!r}, who speaks no line and is in no panel's 'who': misspelt?")
+        for p in speak:
+            who = p.get("who")
+            if who is None or any(says_nothing(n, none) for n in who):
+                no_who += [] if p["id"] in no_who else [p["id"]]
+                continue
+            out = [n for n in people if same(n) in known and same(n) not in map(same, who)]
+            if out and p["id"] in reasons:
+                kept.append((CLEAN, "addressed", f"{p['id']}: {name} is spoken to {', '.join(out)}, not in the picture: "
+                                                 f"{reasons[p['id']]}"))
+            elif out:
+                found.append(f"{p['id']}: {name} is spoken to {', '.join(out)}, who is not in the picture; no reason "
+                             "('absent_reason')")
+    if len(no_to) == len(rec["script"]):
+        lacks.append("no line says in 'to' who it is spoken to" if no_to else "the script has no line")
+    elif no_to:
+        lacks.append(f"not every line says in 'to' who it is spoken to: {', '.join(no_to)}")
+    if no_who:
+        lacks.append(f"these panels do not say in 'who' who is in the picture: {', '.join(no_who)}")
+    return verdict("addressed", found, lacks, "everyone spoken to is in the picture, or the panel says why not") + kept
 
 
 def drawn_share(grey, w, h, paper, box, size):
@@ -548,6 +614,10 @@ def build_page(rec, film):
     def value(v):
         return esc(v) if filled(v) else f'<span class="gap">{esc(label["gap"])}</span>'
 
+    def speaker(line):
+        to = [label["viewer"] if same(n) == VIEWER else n for n in spoken_to(line) if not says_nothing(n, none_word(rec))]
+        return value(line.get("speaker")) + (f" → {esc(', '.join(to))}" if to else "")
+
     def table(rows):
         return "<dl>" + "".join(f"<dt>{esc(label[k])}</dt><dd>{v}</dd>" for k, v in rows) + "</dl>"
 
@@ -573,14 +643,14 @@ def build_page(rec, film):
             marks = "".join(f'<b class="{"small" if m.get("small") is True else "mark"}" '
                             f'style="left:{m["at"][0]:g}%;top:{m["at"][1]:g}%">{esc(m["text"])}</b>'
                             for m in p.get("marks", []))
-            said = "".join(f'<p class="q"><b>{value(lines[n].get("speaker"))}</b> {value(lines[n].get("line"))}</p>'
+            said = "".join(f'<p class="q"><b>{speaker(lines[n])}</b> {value(lines[n].get("line"))}</p>'
                            if n in lines else f'<p class="q">{value("")}</p>' for n in p.get("lines", []))
             said = said or f'<p class="q"><b>{esc(label["silent"]) if p.get("silent") else value("")}</b></p>'
             camera = ", ".join(value(p.get(k)) for k in ("size", "angle", "move"))
             rows = [("action", value(p.get("action"))), ("camera", camera),
                     *((k, value(p.get(k))) for k in ("effects", "text", "sound", "change"))]
-            if not says_nothing(p.get("covered_reason"), none_word(rec)):
-                rows.append(("covered", esc(p["covered_reason"])))
+            rows += [(k, esc(p[f"{k}_reason"])) for k in ("absent", "covered")
+                     if not says_nothing(p.get(f"{k}_reason"), none_word(rec))]
             seconds = span(*p["seconds"]) if p.get("seconds") else value("")
             alt = f"{label['panel']} {p['id']}. {p.get('action', '')}"
             out.append(f'<article><div class="im"><img src="{data}" alt="{esc(alt)}">{marks}</div><div>'
@@ -657,7 +727,7 @@ def main(argv=None):
             need(filled(args.by) and filled(args.words), "approve", "--by and --words need the owner's name and words")
             prints = fingerprints(rec, film)
             check_page(args.page, rec, prints)
-        res = check_texts(rec) + check_pictures(rec, film)
+        res = check_texts(rec) + check_addressed(rec) + check_pictures(rec, film)
         if args.cmd == "check":
             res += check_approval(rec, film)
             if args.shots:

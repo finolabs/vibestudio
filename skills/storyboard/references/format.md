@@ -24,7 +24,8 @@ python3 storyboard.py approve storyboard.json --page storyboard.html --by "Ada" 
   },
   "notes": ["The last line is a stand-in until the lamp maker has answered."],
   "script": [
-    {"id": "1", "speaker": "Ada", "line": "Who took my lamp?"}
+    {"id": "1", "speaker": "Ada", "line": "Who took my lamp?", "to": "Ben"},
+    {"id": "2", "speaker": "Ben", "line": "Not me.", "to": "Ada"}
   ],
   "scenes": [
     {
@@ -45,7 +46,9 @@ python3 storyboard.py approve storyboard.json --page storyboard.html --by "Ada" 
           "id": "1a",
           "seconds": [0, 4],
           "picture": "panels/1a.png",
-          "lines": ["1"],
+          "lines": ["1", "2"],
+          "who": ["Ada"],
+          "absent_reason": "Ben is only heard, from behind the stall",
           "action": "Ada reaches for the hook and stops, puzzled",
           "size": "medium",
           "angle": "eye level",
@@ -74,8 +77,8 @@ Texts are in the owner's language, in short phrases. A field with nothing in it 
 | `labels` | The page's own words in the owner's language, see "Labels"; English where one is absent |
 | `frame.size` | Width and height of the film's master cut, copied from the film's spec |
 | `frame.covered` | Optional. Areas to keep clear, each a `name` and a `box` [x0, y0, x1, y1] in pixels of `frame.size`: what the platform covers, and the room kept for captions |
-| `notes` | Optional. Sentences for the top of the page, such as what is still open |
-| `script[]` | The lines in order: `id`, `speaker`, `line` |
+| `notes` | Optional. Sentences for the top of the page, such as what is still open, and how the characters address each other: one sentence for each speaker and listener, with what the speaker calls the other and what it calls itself |
+| `script[]` | The lines in order: `id`, `speaker`, `line`, and optional `to`, see "Who is spoken to" |
 | `scenes[]` | `id`, `title`, `context` (what has just happened, why this scene follows), `place`, `light` (time and light in words), `space` (who and what stands where, and the camera), `plan`, `panels` |
 | `plan` | The same space drawn from above, see "Plan from above"; or the word for "none" |
 
@@ -87,6 +90,8 @@ Each panel is one shot:
 | `seconds` | [start, end] in the film, estimated |
 | `picture` | A PNG, JPEG, BMP or WebP inside the film's folder, as a relative path without links. A panel drawn as SVG is rendered to PNG first |
 | `lines` | The ids of the script lines spoken in it |
+| `who` | Optional. A list of the names of those in the picture; `[]` says that nobody is |
+| `absent_reason` | Optional. Why someone a line is spoken to is not in the picture. The page shows it to the owner. The word for "none" is no reason |
 | `silent` | `true` when nobody speaks; then `lines` is empty |
 | `action` | Action and feeling |
 | `size`, `angle`, `move` | The camera, a few words each; a camera that does not move is "still". Keep `size` and `angle` to the bare term; the shot list is compared with them |
@@ -94,6 +99,10 @@ Each panel is one shot:
 | `text`, `marks` | Text on screen in words. `marks` is optional and places text on the picture: `at` is the left and top edge in percent of the picture, `small: true` is for a source line |
 | `sound` | Sound |
 | `covered_reason` | Optional. Why drawing in a covered area may stay. The page shows it to the owner. The word for "none" is no reason |
+
+### Who is spoken to
+
+`to` is one name or a list, written as in `speaker` and `who`; letter case does not matter. `viewer` means whoever watches the film, in every language: such a line needs nobody in the picture, and the page shows the label `viewer` instead. No character may be called `viewer` in `who`. A character who speaks to itself is named in `to` like any other.
 
 ### Plan from above
 
@@ -109,7 +118,7 @@ The plan is 100 wide and 60 high, seen from above. Each item has a `kind` and ma
 
 ### Labels
 
-`labels` may hold: `settles`, `settles_text`, `open`, `open_text` (what the approval settles and what it does not), `context`, `place`, `light`, `space`, `plan`, `action`, `camera`, `effects`, `change`, `text`, `sound`, `silent`, `covered`, `gap` (shown for a field nobody has filled), `panel`. Any other name is refused, so that a misspelt one is noticed.
+`labels` may hold: `settles`, `settles_text`, `open`, `open_text` (what the approval settles and what it does not), `context`, `place`, `light`, `space`, `plan`, `action`, `camera`, `effects`, `change`, `text`, `sound`, `silent`, `viewer` (a line spoken to whoever watches), `absent` (shown before an `absent_reason`), `covered`, `gap` (shown for a field nobody has filled), `panel`. Any other name is refused, so that a misspelt one is noticed.
 
 ## The page
 
@@ -123,6 +132,7 @@ One line each: FOUND, CLEAN or NOT CHECKED. What a check lacks makes it NOT CHEC
 |---|---|
 | `lines` | a script line no panel speaks; a panel that names a line the script does not have |
 | `silence` | a panel without a line that is not marked silent, or marked silent with a line |
+| `addressed` | a line spoken to someone who is not in `who` of a panel that speaks it, without an `absent_reason` that says why; a name in `to` that speaks no line and is in no panel's `who`, probably misspelt |
 | `fields` | a field that is empty and does not say "none"; a scene without a panel |
 | `pictures` | a picture that is missing or cannot be read |
 | `shape` | a picture more than 1 % off the film's shape |
@@ -130,6 +140,10 @@ One line each: FOUND, CLEAN or NOT CHECKED. What a check lacks makes it NOT CHEC
 | `covered areas` | drawing, or the start of a mark, in an area of `frame.covered`, without a `covered_reason` that says why |
 | `approval` | a line, scene or panel changed, added, removed or moved since the approval |
 | `shots` | with `--shots`, a shot that departs from its approved panel and gives no reason |
+
+### Addressed
+
+NOT CHECKED when no line has `to`, as in a record written before version 0.7.0; when only some lines have it, for the others; and when a panel that speaks such a line has no `who`, or a gap in it. When every panel that speaks the line gives an `absent_reason`, a name found nowhere else is NOT CHECKED instead of FOUND: it may be someone the film never shows, so read its spelling. The check compares names only. It does not see whom the picture shows, nor a name that is called inside a line but is not in `to`. It has been run on invented records only, not on a film.
 
 ### Colour
 

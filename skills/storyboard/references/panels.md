@@ -34,8 +34,8 @@ The coordinating agent writes the descriptions, accepts each panel, joins the pa
 
 Look at each picture by itself and check:
 
-- the right characters and props, and the right number of each;
-- each in its place in the plan from above;
+- the right characters and props, everyone in `who`, and the right number of each;
+- each in its place in the plan from above, and a hand without a face coming in by the edge that `space` names;
 - the size, the angle and the action of its fields;
 - no colour, no stray text, nothing that leaked from the reference;
 - for a mechanism: does the picture show it working, step by step?
@@ -51,9 +51,10 @@ An agent in a fresh context, of another model family when the user has one. It i
 
 Ask it, in this order:
 
-1. Retell each scene: what happens, and why?
-2. Is the story natural? Name anything a character does without a reason.
-3. For each line that explains how something works: does the picture show it working?
-4. List at most five changes, the heaviest first.
+1. For each new prop, before it sees the page or any name or label: what is this at first glance, and could it be taken for something sad or rude? Give it the panel's picture file, where the page's `marks` are not drawn, and point to the place in the picture, not to a name.
+2. Retell each scene: what happens, and why?
+3. Is the story natural? Name anything a character does without a reason.
+4. For each line that explains how something works: does the picture show it working?
+5. List at most five changes, the heaviest first.
 
-A panel it misreads is redrawn. In the film tried, question 2 found both panels that the owner then had changed. The reader does not replace the questions in step 3 of the skill, and it cannot say whether an explanation will work once it moves: the moving version gets its own fresh reader.
+A panel or a prop it misreads is redrawn. In the film tried, question 3 found both panels that the owner then had changed; question 1 has not been tried. The reader does not replace the questions in step 3 of the skill, and it cannot say whether an explanation will work once it moves: the moving version gets its own fresh reader.
