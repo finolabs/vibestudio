@@ -98,6 +98,36 @@ class Base(unittest.TestCase):
         self.assertEqual(len(err.strip().splitlines()), 1, err)
 
 
+class VoiceCard(Base):
+    def voice(self, card):
+        self.good()
+        self.put("elements/boat/voice.json", card if isinstance(card, str) else json.dumps(card))
+
+    def test_references_without_word_times_are_noted(self):
+        self.voice({"references": [{"file": "a.mp3"}, {"file": "take"}, {"file": "../../../../outside"}, "b.mp3",
+                                   {"file": "a\0b"}]})
+        self.put("elements/boat/a.mp3")
+        self.put("elements/boat/take/full.mp3")
+        self.put("words.json", "{}", base=self.outside)
+        code, res = self.check()
+        self.assertEqual((code, res["problems"]), (0, []))
+        self.assertEqual([(n["rule"], n["where"]) for n in res["notes"]],
+                         [("word-times", "elements/boat/voice.json")] * 5)
+
+    def test_word_times_or_text_or_no_references_give_no_note(self):
+        self.put("elements/boat/take/full.mp3")
+        self.put("elements/boat/take/words.json", "{}")
+        for card in ({"references": [{"file": "take"}, {"file": "take/full.mp3"}, {"file": "a.mp3", "text": "Hello"}]},
+                     {"voice": "VoiceA"}, {"references": "free text"}, []):
+            with self.subTest(card):
+                self.voice(card)
+                self.assertEqual(self.check(), (0, {"problems": [], "notes": []}))
+
+    def test_an_unreadable_voice_card_is_a_note(self):
+        self.voice("{")
+        self.assertNote("word-times", "elements/boat/voice.json")
+
+
 class Check(Base):
     def test_good_director_has_no_problem_and_no_note(self):
         self.good()

@@ -67,6 +67,8 @@ One card for each element, with these headings:
 - `Never`: what is forbidden.
 - `Right and wrong`: pictures or sounds side by side, as Markdown links, so that `check` can find a missing one; a file name in backticks is not checked. `None yet` until there are some.
 
+A voice element may also hold `voice.json`, its voice card: see [voice-card.md](voice-card.md).
+
 ## What `check` reports
 
 `director.py check NAME` exits 0 when there is no problem, 1 when there is one, 2 when the folder or the command cannot be read. Notes never change the exit code.
@@ -86,6 +88,7 @@ One card for each element, with these headings:
 | `open` | note | A rule waits for a decision |
 | `unused` | note | No rule names this element |
 | `pictures` | note | A card has no right and wrong yet |
+| `word-times` | note | A reference in an element's `voice.json` has neither word times (`words.json` in its take folder) nor `text`, or that `voice.json` cannot be read |
 | `runs` | note | The files in the folder that are programs, by name |
 
 A program is known by its file ending or its execute permission. The script reads and lists; it never runs anything it finds.
